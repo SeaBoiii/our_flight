@@ -21,19 +21,19 @@ function rect({ top, bottom }: Bounds): DOMRect {
   };
 }
 
-function dockPage(calendarEvents: readonly InvitationEvent[], locale: Locale, checkedIn: boolean, stage: DockStage = 'invite', gallery = '') {
+function dockPage(calendarEvents: readonly InvitationEvent[], locale: Locale, rsvpSent: boolean, stage: DockStage = 'invite', gallery = '') {
   return (
     <>
       <section id="itinerary" />
       <section id="rsvp" />
       <footer className="site-footer" />
-      <BoardingDock calendarEvents={calendarEvents} locale={locale} checkedIn={checkedIn} stage={stage} gallery={gallery} />
+      <BoardingDock calendarEvents={calendarEvents} locale={locale} rsvpSent={rsvpSent} stage={stage} gallery={gallery} />
     </>
   );
 }
 
-function renderDock(calendarEvents: readonly InvitationEvent[] = [], locale: Locale = 'en', checkedIn = false, stage: DockStage = 'invite', gallery = '') {
-  return render(dockPage(calendarEvents, locale, checkedIn, stage, gallery));
+function renderDock(calendarEvents: readonly InvitationEvent[] = [], locale: Locale = 'en', rsvpSent = false, stage: DockStage = 'invite', gallery = '') {
+  return render(dockPage(calendarEvents, locale, rsvpSent, stage, gallery));
 }
 
 function measureAfter(event: 'scroll' | 'resize' = 'scroll') {
@@ -127,7 +127,7 @@ describe('BoardingDock', () => {
     expect(within(dock).getAllByRole('button').map((button) => button.textContent)).toEqual([
       dockCopy[locale].dockItinerary,
       dockCopy[locale].dockDirections,
-      dockCopy[locale].dockCheckIn,
+      dockCopy[locale].dockRsvp,
     ]);
   });
 
@@ -200,9 +200,9 @@ describe('BoardingDock', () => {
   });
 
   it.each([
-    ['en', 'Check in', 'Checked in'],
-    ['ms', 'Daftar masuk', 'Sudah daftar'],
-  ] as const)('changes the primary action after checking in for %s', (locale, before, after) => {
+    ['en', 'RSVP', 'RSVP sent'],
+    ['ms', 'RSVP', 'RSVP dihantar'],
+  ] as const)('changes the primary action after an RSVP for %s', (locale, before, after) => {
     const { rerender } = renderDock([], locale);
     expect(screen.getByRole('button', { name: before }).classList.contains('dock-item--primary')).toBe(true);
     rerender(dockPage([], locale, true));

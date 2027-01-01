@@ -42,7 +42,7 @@
 .rsvp-confirmation__message { max-width: 46ch; margin: 18px auto 0; color: var(--muted); font-size: 1rem; line-height: 1.8; }
 .rsvp-confirmation__passenger { display: grid; gap: 18px; margin: 30px 0; padding: 22px 0; border-block: 2px dotted var(--line-strong); }
 .rsvp-confirmation__passenger > div { min-width: 0; }
-.rsvp-confirmation__passenger dt { margin-bottom: 6px; color: var(--muted); font: 500 .6875rem/1.4 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
+.rsvp-confirmation__passenger dt { margin-bottom: 6px; color: var(--muted); font: 500 .75rem/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
 .rsvp-confirmation__passenger dd { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.5; }
 .rsvp-confirmation__events { display: grid; gap: 16px; }
 .rsvp-confirmation__event { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: #fbf6ec; }
@@ -63,6 +63,10 @@
 .rsvp-confirmation__venue strong { font-size: 1rem; }
 .rsvp-confirmation__venue p:not(.eyebrow) { margin: 6px 0 0; color: var(--muted); font-size: .95rem; }
 .rsvp-confirmation__receipt { margin: 22px 0 0; color: var(--muted); font-size: .95rem; line-height: 1.75; }
+.rsvp-confirmation__change { margin: 26px 0 0; padding: 18px 20px 20px; border: 1px solid var(--line-strong); border-radius: 14px; background: #fff6e2; }
+.rsvp-section .rsvp-confirmation__change h3 { margin: 0; font: 400 1.5rem/1.2 var(--font-display); }
+.rsvp-confirmation__change p { margin: 8px 0 0; color: var(--ink); font-size: 1rem; line-height: 1.65; }
+.rsvp-confirmation__change .button { width: 100%; margin-top: 14px; }
 .rsvp-confirmation--attending .rsvp-confirmation__stamp { color: var(--ivory); background: var(--navy); border-color: var(--gold); }
 .rsvp-confirmation--declining .rsvp-confirmation__stamp { border-color: var(--line-strong); color: var(--muted); background: #eee9df; }
 .rsvp-confirmation--declining .rsvp-confirmation__event { background: transparent; }

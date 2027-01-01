@@ -167,7 +167,7 @@ describe('invitation details', () => {
     expect(within(itineraryCard as HTMLElement).getByText("Groom's march-in")).toBeTruthy();
     expect(within(itineraryCard as HTMLElement).getByText('Kompang procession')).toBeTruthy();
     expect(within(itineraryCard as HTMLElement).getByText('Cake cutting')).toBeTruthy();
-    expect(within(itineraryCard as HTMLElement).getAllByLabelText('Time to be confirmed')).toHaveLength(3);
+    expect(within(itineraryCard as HTMLElement).getAllByText('Time to be confirmed')).toHaveLength(3);
     expect(container.querySelector('.travel-venue-logo')?.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
   });
 
@@ -288,10 +288,9 @@ describe('invitation details', () => {
     const { container } = renderExperience(invitation);
     const card = container.querySelector<HTMLElement>('.itinerary-card')!;
     const rows = [...card.querySelectorAll('.event-programme li')].map((row) => row.textContent);
-    expect(rows).toEqual(programme.map((item) => `${item.time}${item.title.en}`));
+    expect(rows).toEqual(programme.map((item) => `${item.time}${item.title.en}${item.time === '--:--' ? 'Time to be confirmed' : ''}`));
     expect(card.textContent).toContain('09:30–16:00');
     expect(card.querySelector('.itinerary-plan-label')?.textContent).toBe('Flight plan');
-    expect(within(card).getByLabelText('Time to be confirmed')).toBeTruthy();
   });
 
   it('opens the returning itinerary with focus and no journey or cabin/video assets', async () => {
@@ -321,26 +320,67 @@ describe('invitation details', () => {
     const view = render(<InvitationExperience {...props} entryMode="fast-track" />);
     const words = experienceCopy[locale];
     expect(screen.getByText(words.welcomeName('Nur Aisyah Binti Abdullah'))).toBeTruthy();
-    expect(screen.getByText(words.thankYou)).toBeTruthy();
+    expect(screen.getByText(locale === 'en' ? 'You are coming, 2 people' : 'Anda akan hadir, 2 orang')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: words.replay }));
     expect(props.onReplay).toHaveBeenCalledOnce();
     view.rerender(<InvitationExperience {...props} entryMode="journey" />);
     expect(screen.getByText(words.personalInvite('Nur Aisyah Binti Abdullah'))).toBeTruthy();
     expect(screen.getByRole('button', { name: words.backToItinerary })).toBeTruthy();
     view.rerender(<InvitationExperience {...props} entryMode="fast-track" />);
-    fireEvent.click(screen.getByRole('button', { name: locale === 'en' ? 'Another guest using this device' : 'Tetamu lain menggunakan peranti ini' }));
-    fireEvent.click(screen.getByRole('button', { name: locale === 'en' ? 'Start another guest’s RSVP' : 'Mulakan RSVP tetamu lain' }));
+    fireEvent.click(screen.getByRole('button', { name: locale === 'en' ? 'RSVP for someone else' : 'RSVP untuk orang lain' }));
+    fireEvent.click(screen.getByRole('button', { name: locale === 'en' ? 'Start a separate RSVP' : 'Mulakan RSVP berasingan' }));
     expect(screen.getByText(words.welcome)).toBeTruthy();
     expect(screen.queryByText(words.welcomeName('Nur Aisyah Binti Abdullah'))).toBeNull();
     view.rerender(<InvitationExperience {...props} entryMode="journey" />);
     expect(screen.queryByText(words.personalInvite('Nur Aisyah Binti Abdullah'))).toBeNull();
   });
 
+  it('names the parents, the guest’s own day and the venue on the formal invitation', () => {
+    vi.stubEnv('VITE_HOSTS', JSON.stringify({ bride: ['Siti Binte Contoh', 'Ahmad Bin Contoh'], groom: ['Aminah Binte Sampel', 'Hassan Bin Sampel'] }));
+    const { container } = render(<InvitationExperience invitation={invitationWith()} accessCredential={{ kind: 'class-code', value: 'ALPHA123' }} fingerprint="formal" locale="en" reducedMotion onBack={vi.fn()} onToggleLocale={vi.fn()} />);
+    const card = container.querySelector('.invitation-card') as HTMLElement;
+    expect(within(card).getByText(/together with our parents/)).toBeTruthy();
+    expect([...card.querySelectorAll('.invitation-hosts-names')].map((names) => names.textContent)).toEqual([
+      'Aminah Binte Sampel & Hassan Bin Sampel', 'Siti Binte Contoh & Ahmad Bin Contoh',
+    ]);
+    expect(within(card).getByText('Sunday, 22 August 2027')).toBeTruthy();
+    expect(within(card).queryByText('Saturday, 21 August 2027')).toBeNull();
+    expect(within(card).getByText('Crowne Plaza at Changi Airport')).toBeTruthy();
+    vi.unstubAllEnvs();
+  });
+
+  it('falls back to the families when no parents are configured', () => {
+    vi.stubEnv('VITE_HOSTS', '');
+    const { container } = render(<InvitationExperience invitation={invitationWith()} accessCredential={{ kind: 'class-code', value: 'ALPHA123' }} fingerprint="formal" locale="en" reducedMotion onBack={vi.fn()} onToggleLocale={vi.fn()} />);
+    expect(container.querySelector('.invitation-card')?.textContent).toContain('together with our families,');
+    expect(container.querySelector('.invitation-hosts')).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ['attending', 'You are coming, 2 people', 'Thank you for flying with us.'],
+    ['not-attending', 'You cannot make it', 'We’ll miss you on this flight.'],
+    [null, 'No RSVP from this device yet', 'Thank you for flying with us.'],
+  ] as const)('opens a return visit on the facts and the guest’s own answer (%s)', (attendance, answer, goodbye) => {
+    if (attendance) {
+      saveRsvpReceipt('facts', {
+        version: 2, guestName: 'Farid', responseId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', confirmedAt: '2026-09-27T00:00:00.000Z',
+        responses: [{ eventId: 'day22', attendance, partySize: attendance === 'attending' ? '2' : '' }],
+      });
+    }
+    render(<InvitationExperience invitation={invitationWith(1, 'open')} accessCredential={{ kind: 'class-code', value: 'ALPHA123' }} fingerprint="facts" locale="en" reducedMotion entryMode="fast-track" returning onBack={vi.fn()} onToggleLocale={vi.fn()} />);
+    const summary = screen.getByRole('region', { name: 'Your invitation' });
+    expect(within(summary).getByText('Sunday, 22 August 2027')).toBeTruthy();
+    expect(within(summary).getByText(answer)).toBeTruthy();
+    expect(summary.textContent).toContain('Chengal Ballroom, Crowne Plaza at Changi Airport, Terminal 3');
+    expect(screen.getByText(goodbye)).toBeTruthy();
+  });
+
   it('keeps version-one receipts usable with a generic return welcome', () => {
     saveRsvpReceipt('legacy-receipt', { version: 1, responseId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', confirmedAt: '2026-09-27T00:00:00.000Z', responses: [{ eventId: 'day22', attendance: 'attending', partySize: '1' }] });
     render(<InvitationExperience invitation={invitationWith()} accessCredential={{ kind: 'class-code', value: 'ALPHA123' }} fingerprint="legacy-receipt" locale="en" reducedMotion entryMode="fast-track" returning onBack={vi.fn()} onToggleLocale={vi.fn()} />);
     expect(screen.getByText('Welcome back.')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'RSVP received on this device' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Your RSVP is in' })).toBeTruthy();
   });
 
 });

@@ -201,7 +201,7 @@ export async function fillRsvp(page: Page, answers: ('attending' | 'not-attendin
   await page.locator('#invitee-name').fill('Mobile Test Guest');
   for (const [index, attendance] of answers.entries()) {
     await page.locator(`#attendance-${index}-${attendance === 'attending' ? 'yes' : 'no'}`).check();
-    if (attendance === 'attending') await page.locator(`#party-size-${index}`).fill('2');
+    if (attendance === 'attending') await page.locator(`#party-${index}-2`).check();
   }
 }
 

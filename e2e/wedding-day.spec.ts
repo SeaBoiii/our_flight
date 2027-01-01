@@ -29,8 +29,8 @@ test('returning both-days guest sees the live programme, photos, today first and
   await expect(today).toBeVisible();
   await expect(today.getByRole('heading')).toHaveText('We are celebrating now');
   await expect(today.locator('.today-programme li')).toHaveText([
-    /Now\s*12:30\s*Kompang procession/,
-    /Next\s*14:30\s*Couple march-in/,
+    /Now\s*12:30\s*Couple's march-in with kompang/,
+    /Next\s*14:30\s*Second march-in, in formal wear/,
   ]);
   const photos = today.getByRole('link', { name: /^Share your photos/ });
   await expect(photos).toHaveAttribute('href', galleryUrl);

@@ -41,9 +41,10 @@
 .ticket-paper-body { position: relative; min-width: 0; padding: 22px 20px; }
 .ticket-paper-watermark { position: absolute; right: 6px; bottom: 40px; width: 190px; height: 190px; object-fit: contain; opacity: .05; pointer-events: none; }
 .ticket-paper-body > :not(.ticket-paper-watermark, .ticket-scan-beam) { position: relative; z-index: 1; }
-.ticket-paper-label, .ticket-paper-fields dt { display: block; margin: 0 0 5px; color: var(--muted); font: 500 .6875rem/1.4 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
-.ticket-paper-passenger { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 18px; }
+.ticket-paper-label, .ticket-paper-fields dt { display: block; margin: 0 0 5px; color: var(--muted); font: 500 .75rem/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.ticket-paper-passenger { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px 18px; }
 .ticket-paper-passenger > div { min-width: 0; }
+@media (max-width: 359px) { .ticket-paper-passenger { grid-template-columns: minmax(0, 1fr) auto; } .ticket-paper-passenger > div:first-child { grid-column: 1 / -1; } }
 .ticket-paper-passenger > div:last-child { text-align: right; }
 .ticket-paper-passenger strong { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
 .ticket-paper-code { font-family: var(--font-mono); font-weight: 500 !important; letter-spacing: .06em; }

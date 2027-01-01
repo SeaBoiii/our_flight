@@ -23,8 +23,6 @@ jobs:
       VITE_PUBLIC_SITE_URL: ${{ vars.VITE_PUBLIC_SITE_URL || 'https://rsvp.aleemxnurul.love/' }}
       # Photo-gallery link for the wedding-day and after-wedding views.
       VITE_GALLERY_URL: ${{ vars.VITE_GALLERY_URL || 'https://gallery.aleemxnurul.love/' }}
-      # Family WhatsApp contacts (JSON). Keep real numbers in this repository variable, never in the repo.
-      VITE_FAMILY_CONTACTS: ${{ vars.VITE_FAMILY_CONTACTS }}
       
       INVITE_CODE_HASH_ECONOMY: ${{ secrets.INVITE_CODE_HASH_ECONOMY }}
       INVITE_CODE_HASH_PREMIUM: ${{ secrets.INVITE_CODE_HASH_PREMIUM }}
@@ -53,6 +51,11 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+        env:
+          # Parents' names and family WhatsApp contacts (JSON). Secrets, not variables: this
+          # repository's build logs are public and print variables. Only this step needs them.
+          VITE_HOSTS: ${{ secrets.VITE_HOSTS }}
+          VITE_FAMILY_CONTACTS: ${{ secrets.VITE_FAMILY_CONTACTS }}
       - run: npm run check:artifact
       - uses: actions/upload-pages-artifact@v4
         with:

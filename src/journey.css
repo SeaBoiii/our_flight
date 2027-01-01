@@ -94,6 +94,8 @@
 .journey--cinematic .flight-caption { position: absolute; z-index: 7; left: 24px; right: 24px; bottom: max(118px, calc(env(safe-area-inset-bottom) + 98px)); text-align: center; color: #fffaf1; pointer-events: none; text-shadow: 0 2px 35px rgba(0,0,0,.55); }
 .journey--cinematic .flight-caption > p:last-child { max-width: 710px; margin: 15px auto 0; font-family: var(--font-display, Georgia, serif); font-size: clamp(2.75rem, 11vw, 5.5rem); line-height: 1.02; font-weight: 400; letter-spacing: -.025em; text-wrap: balance; }
 .journey--cinematic .flight-caption .eyebrow { color: var(--gold-soft); }
+/* Room below the baseline, so the line mask never slices the tails off g, j and y. */
+.journey--cinematic .kinetic-line-mask { padding-bottom: .22em; margin-bottom: -.22em; }
 .journey--cinematic .kinetic-line { will-change: transform; }
 .journey--cinematic .flight-caption--takeoff { opacity: var(--takeoff-copy-opacity); }
 .journey--cinematic .flight-caption--cabin { opacity: var(--cabin-copy-opacity); }
@@ -106,7 +108,7 @@
 .journey--cinematic .journey-reveal img { display: block; width: min(100%, 360px); height: auto; mix-blend-mode: multiply; }
 .journey--cinematic .journey-reveal p { margin: 0; font-family: var(--font-display, Georgia, serif); font-size: clamp(1.8rem, 6.5vw, 3rem); line-height: 1.1; letter-spacing: -.025em; }
 /* Skip flight: offered once the journey is under way, gone by the arrival. */
-.journey--cinematic .journey-skip { position: absolute; z-index: 10; top: calc(var(--controls-clearance, 78px) - 6px); right: max(14px, env(safe-area-inset-right)); display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px 0 10px; color: var(--gold-soft); font: 500 .625rem/1 var(--font-mono); letter-spacing: .16em; text-decoration: none; text-transform: uppercase; opacity: 0; pointer-events: none; transition: opacity .5s var(--ease-out, ease-out); -webkit-tap-highlight-color: transparent; }
+.journey--cinematic .journey-skip { position: absolute; z-index: 10; top: calc(var(--controls-clearance, 78px) - 6px); right: max(14px, env(safe-area-inset-right)); display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px 0 10px; color: var(--gold-soft); font: 500 .75rem/1 var(--font-mono); letter-spacing: .08em; text-decoration: none; text-transform: uppercase; opacity: 0; pointer-events: none; transition: opacity .5s var(--ease-out, ease-out); -webkit-tap-highlight-color: transparent; }
 .journey--cinematic .journey-skip > span { padding: 8px 4px 8px 12px; }
 .journey--cinematic .journey-skip::before { position: absolute; z-index: -1; inset: 7px 0; border: 1px solid var(--glass-border); border-radius: 999px; background: var(--glass-fill); box-shadow: var(--glass-edge); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); content: ''; }
 .journey--cinematic .journey-skip svg { width: 14px; height: 14px; margin-right: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -127,6 +129,8 @@
 .static-journey--daylight .static-ticket { width: min(100%, 500px); transform: rotate(-3deg); }
 .static-journey--daylight .ceremonial-ticket { box-shadow: 0 20px 50px -15px rgba(79,63,30,.25); }
 .static-journey--daylight .static-journey-arrival { margin: 0; text-align: center; font-family: var(--font-display, Georgia, serif); font-size: 1.7rem; }
+/* On phones the same words are printed on the pass below, and "Skip flight" needs this corner. */
+@media (max-width: 767px) and (orientation: portrait) { .journey--cinematic .journey-intro .eyebrow { visibility: hidden; } }
 @media (min-width: 768px) {
   .journey.journey--cinematic { height: 700vh; height: 700svh; }
   .journey--cinematic .flight-scene-picture img { object-position: var(--landscape-focus); }

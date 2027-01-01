@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { unlock, openJourney, showBoarding, noHorizontalOverflow, comfortableTargets, mockRsvpBridge, fillRsvp, cardTextDoesNotClipOrOverlap, withoutMotionLayers } from './helpers';
+import { unlock, returnToInvitation, openJourney, showBoarding, noHorizontalOverflow, comfortableTargets, mockRsvpBridge, fillRsvp, cardTextDoesNotClipOrOverlap, withoutMotionLayers } from './helpers';
 import { testCodes } from './test-config';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -225,7 +225,7 @@ test('older receipts keep their confirmation without inventing a remembered name
   });
   await page.reload();
   await expect(page.locator('.returning-greeting')).toHaveText('Welcome back.');
-  await expect(page.locator('.rsvp-confirmation')).toContainText('RSVP received on this device');
+  await expect(page.locator('.rsvp-confirmation')).toContainText('Your RSVP is in');
   await expect(page.locator('.rsvp-form')).toHaveCount(0);
   await openJourney(page);
   await expect(page.locator('.personal-salutation')).toHaveCount(0);
@@ -244,9 +244,9 @@ test('starting another guest reply removes the previous name from the current in
   });
   await page.reload();
   await expect(page.locator('.returning-greeting')).toHaveText('Welcome back, Earlier Guest.');
-  await page.getByRole('button', { name: 'Another guest using this device', exact: true }).click();
-  await expect(page.locator('.rsvp-section')).toContainText('This does not change the earlier response.');
-  await page.getByRole('button', { name: /Start another guest.s RSVP/ }).click();
+  await page.getByRole('button', { name: 'RSVP for someone else', exact: true }).click();
+  await expect(page.locator('.rsvp-section')).toContainText('It does not change the answer above');
+  await page.getByRole('button', { name: 'Start a separate RSVP' }).click();
   await expect(page.locator('.returning-greeting')).toHaveText('Welcome back.');
   await expect(page.locator('#invitee-name')).toHaveValue('');
   await expect(page.locator('.rsvp-confirmation')).toHaveCount(0);
@@ -255,6 +255,79 @@ test('starting another guest reply removes the previous name from the current in
   await openJourney(page);
   await expect(page.locator('.personal-salutation')).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText('Earlier Guest');
+});
+
+// The page glides by default, and ScrollTrigger used to stop that glide part-way,
+// leaving the error list and the CONFIRMED stamp above the screen. Wait past its
+// refresh before looking. Guests invited to both days have the longest form.
+test('a guest invited to both days sees what is missing, then sees the confirmation', async ({ page }) => {
+  const submissions = await mockRsvpBridge(page);
+  await returnToInvitation(page, testCodes.BRIDE_FIRST);
+  await page.locator('.dock-item--primary').click();
+  await expect(page.locator('#rsvp-title')).toBeFocused();
+  const send = page.getByRole('button', { name: 'Send RSVP', exact: true });
+  await send.click();
+  await expect(page.locator('.error-summary')).toBeFocused();
+  await page.waitForTimeout(700);
+  await expect(page.locator('.error-summary')).toBeInViewport({ ratio: 1 });
+  await page.locator('#invitee-name').fill('Mobile Test Guest');
+  await page.locator('#attendance-0-yes').check();
+  await page.locator('#attendance-1-yes').check();
+  await send.click();
+  await page.waitForTimeout(700);
+  await expect(page.locator('.error-summary')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.error-summary')).toContainText('Saturday, 21 August 2027');
+  await page.locator('#party-0-5').check();
+  await page.locator('#party-1-more').check();
+  await expect(page.locator('#party-size-1')).toHaveValue('');
+  await page.locator('.party-stepper button').last().click();
+  await expect(page.locator('#party-size-1')).toHaveValue('7');
+  await noHorizontalOverflow(page);
+  await send.click();
+  await expect(page.locator('.rsvp-confirmation--attending')).toBeVisible();
+  await page.waitForTimeout(700);
+  await expect(page.locator('.rsvp-confirmation__stamp')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#rsvp-title')).toBeInViewport({ ratio: 1 });
+  expect(submissions).toHaveLength(1);
+  expect(submissions[0].responses).toEqual([
+    { eventId: 'day21', attendance: 'attending', partySize: 5 }, { eventId: 'day22', attendance: 'attending', partySize: 7 },
+  ]);
+});
+
+test('fixing an answer never moves the page under the finger, so a second tap cannot change it', async ({ page }) => {
+  await returnToInvitation(page, testCodes.BRIDE_FIRST);
+  await page.getByRole('button', { name: 'Send RSVP', exact: true }).click();
+  await expect(page.locator('.error-summary')).toBeFocused();
+  await page.waitForTimeout(400);
+  const yes = page.locator('label.radio-option').first();
+  await yes.evaluate((element) => element.scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await page.waitForTimeout(200);
+  const before = (await yes.boundingBox())!;
+  await page.touchscreen.tap(before.x + before.width / 2, before.y + before.height / 2);
+  await page.waitForTimeout(300);
+  expect(Math.abs((await yes.boundingBox())!.y - before.y)).toBeLessThan(2);
+  await page.touchscreen.tap(before.x + before.width / 2, before.y + before.height / 2);
+  await expect(page.locator('#attendance-0-yes')).toBeChecked();
+  await expect(page.locator('.error-summary .is-solved')).toHaveCount(1);
+});
+
+test('the monogram steps aside for guests who asked for less motion too', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await returnToInvitation(page, testCodes.BRIDE_FIRST);
+  await expect(page.locator('.experience-nav-monogram')).toBeVisible();
+  await page.locator('#rsvp').evaluate((element) => element.scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await expect(page.locator('.experience-nav-monogram')).toBeHidden();
+});
+
+test('a returning guest lands on their own day and answer, with no focus box, and the itinerary button finds the schedule', async ({ page }) => {
+  await returnToInvitation(page, testCodes.BRIDE_FIRST);
+  await expect(page.locator('.returning-summary time').first()).toBeInViewport();
+  await expect(page.locator('.returning-summary-answer').first()).toBeInViewport();
+  await expect(page.locator('#itinerary-title')).toHaveCSS('outline-style', 'none');
+  await page.locator('.dock-item').first().click();
+  await expect(page.locator('#itinerary-passes')).toBeFocused();
+  await expect(page.locator('.itinerary-date').first()).toBeInViewport();
+  await noHorizontalOverflow(page);
 });
 
 test('check-in, boarding and the full invitation pass automated accessibility checks', async ({ page }, testInfo) => {

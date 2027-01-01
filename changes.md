@@ -301,6 +301,29 @@ All from Higgsfield, 39 credits in total.
 - Production build and `npm run check:artifact` pass.
 - Not checked: Safari and real phones, as before. The punched notches use CSS masks and the pass tilt uses 3D transforms, which deserve a look on an iPhone.
 
+## Round four: a form that works, and an invitation that names its hosts
+
+1 January 2027. One pull request, not live until it is merged. It follows a full critique of the site.
+
+| Before | Now |
+|---|---|
+| *Yes* then **Send** failed, because the number attending was blank | One tap on 1 to 6 or 7+, with a plain question that includes children |
+| The error list and the CONFIRMED stamp could land above the screen | Both are brought into view at once, tested in Chromium and WebKit, and the list ticks items off without moving the page |
+| The only button for changing an answer sent a second RSVP | The saved reply explains how to change it, and the other button is clearly for someone else |
+| Any number was accepted, and nothing asked for one reply per family | One reply per family, children counted, and more than 10 must be confirmed |
+| Guests who declined were stamped CONFIRMED | RECEIVED, no venue block, and a kinder goodbye |
+| Returning guests saw a gold box and a picture of a plane | Their days, times, venue and own answer |
+| Guests saw Economy or First Class | Everyone flies First Class |
+| The formal invitation named no parents, date or place | It names both sets of parents, the guest's own days and the ballroom |
+| Nothing about attire, prayers or children | A *Before you fly* card under the itinerary |
+| The Malay programme for 22 August said the groom only | Both languages follow the couple's programme for each day |
+
+Small flaws fixed: clipped letter tails in the flight captions, *Skip flight* covering a line of text, the A&N pill covering headings, the 10 and 11 px labels guests read or act on (dock, *Skip flight*, countdown units, pass and itinerary fields, map legend, wedding-day card), the Malay seat on the boarding pass, and a tap that could be caught by a boarding pass still settling into place.
+
+The couple's outfits and the family colours are deliberately not on the site.
+
+The parents' names and the family contacts are GitHub repository secrets, passed only to the build step. They are not variables, because a public repository's build logs print those.
+
 ## Not done, and worth doing next
 
 - **Desktop and tablet versions** of the take-off film and the window sky (landscape clips), as agreed to follow later.

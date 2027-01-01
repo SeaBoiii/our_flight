@@ -64,7 +64,7 @@ describe('RSVP preview mode', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     expect(screen.getByRole('alert').textContent).toContain('Enter your name.');
     expect(screen.getByRole('link', { name: 'Enter your name.' }).getAttribute('href')).toBe('#invitee-name');
-    expect(screen.getByRole('link', { name: 'Select an attendance response.' }).getAttribute('href')).toBe('#attendance-0-yes');
+    expect(screen.getByRole('link', { name: 'Please choose yes or no.' }).getAttribute('href')).toBe('#attendance-0-yes');
   });
 });
 
@@ -84,7 +84,7 @@ function completeResponse(attendance: Array<'attending' | 'not-attending'>, loca
   attendance.forEach((value, index) => {
     fireEvent.click(document.getElementById(`attendance-${index}-${value === 'attending' ? 'yes' : 'no'}`)!);
     if (value === 'attending') {
-      fireEvent.change(document.getElementById(`party-size-${index}`)!, { target: { value: String(index + 2) } });
+      fireEvent.click(document.getElementById(`party-${index}-${index + 2}`)!);
     }
   });
 }
@@ -176,7 +176,7 @@ describe('RSVP flight confirmation', () => {
     expect(screen.getByText('AN2108')).toBeTruthy();
     expect(screen.queryByText('AN2208')).toBeNull();
     expect(container.textContent).not.toMatch(/nikah/i);
-    expect(screen.getByText('Kelas Ekonomi')).toBeTruthy();
+    expect(screen.getByText('Kelas Pertama')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Tambah ke kalendar' }).getAttribute('href'))
       .toBe('/calendar/aleem-nurulain-day21-reception-single-day-ms.ics');
     expect(screen.getByText('RSVP ini telah diterima sebelum ini. Tiada jawapan pendua direkodkan.')).toBeTruthy();
@@ -218,7 +218,7 @@ describe('RSVP flight confirmation', () => {
     expect(screen.queryByRole('heading', { name: 'Your seat is confirmed' })).toBeNull();
     expect(readDraft('confirmation-fingerprint')).toEqual({ ...saved, submissionLocale: 'en', submissionState: 'unconfirmed' });
     expect(screen.getByLabelText('Your name').closest('fieldset')?.disabled).toBe(true);
-    expect((screen.getByRole('button', { name: 'Clear saved response' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Clear my answers' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await screen.findByRole('heading', { name: 'Your seat is confirmed' });
     expect(submit.mock.calls[1][2]).toEqual(submit.mock.calls[0][2]);
@@ -237,8 +237,7 @@ describe('RSVP flight confirmation', () => {
     expect(screen.queryByRole('heading', { name: 'Your seat is confirmed' })).toBeNull();
     expect(screen.getByLabelText('Your name').closest('fieldset')?.disabled).toBe(true);
     expect((screen.getByRole('button', { name: 'Send RSVP' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('button', { name: 'Clear saved response' }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Clear saved response' }));
+    expect(screen.queryByRole('button', { name: 'Clear my answers' })).toBeNull();
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Aminah' } });
     expect(readDraft('confirmation-fingerprint')?.responseId).toBe(saved?.responseId);
     expect(readDraft('confirmation-fingerprint')?.inviteeName).toBe(saved?.inviteeName);
@@ -258,7 +257,7 @@ describe('RSVP flight confirmation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
 
     const error = await screen.findByRole('alert');
-    expect(within(error).getByRole('link', { name: 'Enter a whole number of 1 or more.' }).getAttribute('href')).toBe('#party-size-0');
+    expect(within(error).getByRole('link', { name: 'Please tell us how many are coming.' }).getAttribute('href')).toBe('#party-0-1');
     expect(readDraft('confirmation-fingerprint')).toEqual(saved);
     expect(screen.getByLabelText('Your name').closest('fieldset')?.disabled).toBe(false);
     expect(screen.queryByRole('heading', { name: 'Your seat is confirmed' })).toBeNull();
@@ -282,7 +281,7 @@ describe('RSVP recovery and validation', () => {
       rerender(<RsvpForm invitation={invitation} accessCredential={{ kind: 'class-code', value: 'ALPHA123' }} fingerprint="confirmation-fingerprint" locale="ms" />);
     }
     expect(screen.getByLabelText('Nama anda').closest('fieldset')?.disabled).toBe(true);
-    expect((screen.getByRole('button', { name: 'Padam jawapan tersimpan' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Padam jawapan saya' })).toBeNull();
     fireEvent.change(screen.getByLabelText('Nama anda'), { target: { value: 'Changed answer' } });
     fireEvent.click(screen.getByRole('button', { name: 'Hantar RSVP' }));
     await screen.findByRole('heading', { name: 'Tempat anda telah disahkan' });
@@ -308,7 +307,7 @@ describe('RSVP recovery and validation', () => {
     unmount();
     openForm();
     expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toBe('Aminah Rahman');
-    expect((document.getElementById('party-size-0') as HTMLInputElement).value).toBe('2');
+    expect((document.getElementById('party-0-2') as HTMLInputElement).checked).toBe(true);
     expect(readDraft('confirmation-fingerprint')).toEqual(saved);
   });
 
@@ -316,14 +315,17 @@ describe('RSVP recovery and validation', () => {
     openForm();
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Guest' } });
-    expect(screen.queryByText('Enter your name.')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Enter your name.' })).toBeNull();
     fireEvent.click(document.getElementById('attendance-0-yes')!);
-    expect(screen.queryByText('Select an attendance response.')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Please choose yes or no.' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
-    expect(screen.getByRole('link', { name: 'Enter a whole number of 1 or more.' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Please tell us how many are coming.' })).toBeTruthy();
     fireEvent.click(document.getElementById('attendance-0-no')!);
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(document.getElementById('party-size-0')).toBeNull();
+    // The list stays where it is and ticks the item off, so the page never moves under a finger.
+    expect(screen.getByRole('alert').querySelectorAll('li.is-solved')).toHaveLength(1);
+    expect(within(screen.getByRole('alert')).queryByRole('link')).toBeNull();
+    expect(document.querySelector('.field-error')).toBeNull();
+    expect(document.getElementById('party-0-1')).toBeNull();
   });
 
   it('translates existing errors when the language changes', () => {
@@ -408,7 +410,7 @@ describe('RSVP return visits', () => {
     await screen.findByRole('heading', { name: 'Your seat is confirmed' });
     first.unmount();
     const second = openForm();
-    expect(screen.getByRole('heading', { name: 'RSVP received on this device' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /your RSVP is in/i })).toBeTruthy();
     expect(screen.getByText(/could not save the confirmation for your next visit/)).toBeTruthy();
     expect(screen.queryByText(/A confirmation is saved on this device/)).toBeNull();
     expect(screen.queryByText(/Your name and confirmation are saved/)).toBeNull();
@@ -419,7 +421,7 @@ describe('RSVP return visits', () => {
     second.unmount();
     clearSavedGuestData();
     openForm();
-    expect(screen.queryByRole('heading', { name: 'RSVP received on this device' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: /your RSVP is in/i })).toBeNull();
     expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toBe('');
   });
 
@@ -446,9 +448,9 @@ describe('RSVP return visits', () => {
     expect(onReceiptChange).toHaveBeenLastCalledWith(receipt);
     unmount();
     render(<RsvpForm {...props} />);
-    const heading = screen.getByRole('heading', { name: 'RSVP received on this device' });
+    const heading = screen.getByRole('heading', { name: /your RSVP is in/i });
     expect(document.activeElement).not.toBe(heading);
-    expect(screen.getByText(/They may belong to another guest/)).toBeTruthy();
+    expect(screen.getByText(/Not you\? This device was used for an earlier RSVP/)).toBeTruthy();
     expect(screen.queryByLabelText('Your name')).toBeNull();
     expect(screen.getByText('Aminah Rahman')).toBeTruthy();
     expect(screen.getByText(/Your name and confirmation are saved on this device/)).toBeTruthy();
@@ -475,7 +477,7 @@ describe('RSVP return visits', () => {
     expect(submit).toHaveBeenCalledTimes(2);
     expect(readDraft('confirmation-fingerprint')).toEqual(uncertain);
     expect(screen.getByLabelText('Your name').closest('fieldset')?.disabled).toBe(true);
-    expect((screen.getByRole('button', { name: 'Clear saved response' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Clear my answers' })).toBeNull();
     unmount();
     openForm();
     expect(screen.getByText(/We could not confirm whether your RSVP reached us/)).toBeTruthy();
@@ -489,14 +491,14 @@ describe('RSVP return visits', () => {
     render(<RsvpForm invitation={invitationWith(1, 'open')} accessCredential={{ kind: 'class-code', value: 'ALPHA123' }} fingerprint="confirmation-fingerprint" locale="en" onReceiptChange={onReceiptChange} />);
     expect(onReceiptChange).toHaveBeenLastCalledWith(namedReceipt);
     expect(screen.getByText('Aminah Rahman')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Another guest using this device' }));
+    fireEvent.click(screen.getByRole('button', { name: 'RSVP for someone else' }));
     expect(screen.queryByLabelText('Your name')).toBeNull();
-    expect(screen.getByText(/This does not change the earlier response/)).toBeTruthy();
+    expect(screen.getByText(/It does not change the answer above/)).toBeTruthy();
     expect(readRsvpReceipt('confirmation-fingerprint')).toEqual(namedReceipt);
     fireEvent.click(screen.getByRole('button', { name: 'Keep this confirmation' }));
     expect(readRsvpReceipt('confirmation-fingerprint')).toEqual(namedReceipt);
-    fireEvent.click(screen.getByRole('button', { name: 'Another guest using this device' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Start another guest’s RSVP' }));
+    fireEvent.click(screen.getByRole('button', { name: 'RSVP for someone else' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start a separate RSVP' }));
     expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toBe('');
     expect(readRsvpReceipt('confirmation-fingerprint')).toBeNull();
     expect(screen.queryByText('Aminah Rahman')).toBeNull();
@@ -508,9 +510,9 @@ describe('RSVP return visits', () => {
   it('keeps a stored receipt useful when RSVP has closed, with no option to start another response', () => {
     saveRsvpReceipt('confirmation-fingerprint', savedReceipt);
     openForm(invitationWith(1, 'closed'), 'ms');
-    expect(screen.getByRole('heading', { name: 'RSVP diterima pada peranti ini' })).toBeTruthy();
-    expect(screen.getByText(/sila balas mesej jemputan asal/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Tetamu lain menggunakan peranti ini' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'RSVP anda telah diterima' })).toBeTruthy();
+    expect(screen.getByText(/Balas sahaja mesej jemputan kami/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'RSVP untuk orang lain' })).toBeNull();
     expect(screen.queryByText('Nama anda')).toBeNull();
     expect(screen.getByText(/Pengesahan disimpan pada peranti ini/)).toBeTruthy();
   });
@@ -538,7 +540,7 @@ describe('RSVP return visits', () => {
     saveDraft('different-fingerprint', { responseId: savedReceipt.responseId, inviteeName: 'Unrelated guest', message: '', responses: savedReceipt.responses });
     const onReceiptChange = vi.fn();
     render(<RsvpForm invitation={invitationWith(1, 'open')} accessCredential={{ kind: 'class-code', value: 'ALPHA123' }} fingerprint="confirmation-fingerprint" locale="en" onReceiptChange={onReceiptChange} />);
-    expect(screen.getByRole('heading', { name: 'RSVP received on this device' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /your RSVP is in/i })).toBeTruthy();
     expect(screen.queryByText('Unrelated guest')).toBeNull();
     expect(screen.queryByText('Your name')).toBeNull();
     expect(onReceiptChange).toHaveBeenLastCalledWith(savedReceipt);
@@ -547,7 +549,7 @@ describe('RSVP return visits', () => {
   it('does not treat a receipt for a different event set as this invitation’s confirmation', () => {
     saveRsvpReceipt('confirmation-fingerprint', savedReceipt);
     openForm(invitationWith(2, 'open'));
-    expect(screen.queryByRole('heading', { name: 'RSVP received on this device' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: /your RSVP is in/i })).toBeNull();
     expect(screen.getByLabelText('Your name')).toBeTruthy();
   });
 
@@ -566,5 +568,197 @@ describe('RSVP return visits', () => {
     expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toBe('Aminah Rahman');
     expect(readRsvpReceipt('confirmation-fingerprint')).toBeNull();
     expect(readDraft('confirmation-fingerprint')?.submissionState).toBeUndefined();
+  });
+});
+
+describe('RSVP headcount', () => {
+  it('chooses nothing in advance and asks plainly when the number is missing', () => {
+    const submit = vi.spyOn(api, 'submitRsvp');
+    openForm();
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Farid' } });
+    fireEvent.click(document.getElementById('attendance-0-yes')!);
+    const group = screen.getByRole('radiogroup', { name: 'How many of you are coming, including children?' });
+    expect(within(group).getAllByRole('radio').map((radio) => (radio as HTMLInputElement).checked)).toEqual(Array(7).fill(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    expect(submit).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toContain('Not sent yet');
+    expect(screen.getByRole('link', { name: 'Please tell us how many are coming.' }).getAttribute('href')).toBe('#party-0-1');
+  });
+
+  it('opens an exact count for seven or more and reopens it from a saved draft', () => {
+    const { unmount } = openForm();
+    fireEvent.click(document.getElementById('attendance-0-yes')!);
+    expect(document.getElementById('party-size-0')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: '7 or more' }));
+    // Seven is not assumed: a family of nine must say nine.
+    const exact = () => screen.getByLabelText('How many altogether?') as HTMLInputElement;
+    expect(exact().value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Please tell us how many are coming.' }));
+    expect(document.activeElement).toBe(exact());
+    fireEvent.change(exact(), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    expect(screen.getByRole('link', { name: 'Please enter a whole number, 1 or more.' })).toBeTruthy();
+    fireEvent.change(exact(), { target: { value: '' } });
+    const increase = screen.getByRole('button', { name: 'Increase number attending' });
+    fireEvent.click(increase);
+    expect(exact().value).toBe('7');
+    fireEvent.click(increase);
+    expect(readDraft('confirmation-fingerprint')?.responses[0].partySize).toBe('8');
+    unmount();
+    openForm();
+    expect((screen.getByLabelText('How many altogether?') as HTMLInputElement).value).toBe('8');
+    fireEvent.click(document.getElementById('party-0-3')!);
+    expect(document.getElementById('party-size-0')).toBeNull();
+    expect(readDraft('confirmation-fingerprint')?.responses[0].partySize).toBe('3');
+  });
+
+  it('asks the guest to confirm a large number, and asks again when it changes', async () => {
+    const submit = vi.spyOn(api, 'submitRsvp').mockResolvedValue({ ok: true, duplicate: false });
+    openForm();
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Farid' } });
+    fireEvent.click(document.getElementById('attendance-0-yes')!);
+    fireEvent.click(screen.getByRole('radio', { name: '7 or more' }));
+    const exact = screen.getByLabelText('How many altogether?');
+    fireEvent.change(exact, { target: { value: '10' } });
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    fireEvent.change(exact, { target: { value: '22' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    expect(submit).not.toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: 'Please confirm the number of people.' }).getAttribute('href')).toBe('#party-check-0');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Yes, 22 people is right.' }));
+    fireEvent.change(exact, { target: { value: '220' } });
+    expect((screen.getByRole('checkbox', { name: 'Yes, 220 people is right.' }) as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    expect(submit).not.toHaveBeenCalled();
+    // Going back to the number already confirmed does not ask twice.
+    fireEvent.change(exact, { target: { value: '22' } });
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await screen.findByRole('heading', { name: 'Your seat is confirmed' });
+    expect(submit.mock.calls[0][2].responses).toEqual([{ eventId: 'day22', attendance: 'attending', partySize: '22' }]);
+  });
+
+  it('lets a large family resend an unconfirmed RSVP after coming back, without asking again', async () => {
+    const submit = vi.spyOn(api, 'submitRsvp')
+      .mockRejectedValueOnce(new api.ApiFailure(0, 'unconfirmed'))
+      .mockResolvedValueOnce({ ok: true, duplicate: true });
+    const first = openForm();
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Farid' } });
+    fireEvent.click(document.getElementById('attendance-0-yes')!);
+    fireEvent.click(screen.getByRole('radio', { name: '7 or more' }));
+    fireEvent.change(screen.getByLabelText('How many altogether?'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await screen.findByText(/We could not confirm whether your RSVP reached us/);
+    first.unmount();
+    openForm();
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await screen.findByRole('heading', { name: 'Your seat is confirmed' });
+    expect(submit.mock.calls[1][2]).toEqual(submit.mock.calls[0][2]);
+  });
+
+  it('names the day in each message when the guest is invited to both', () => {
+    openForm(invitationWith(2, 'open'));
+    fireEvent.click(document.getElementById('attendance-0-yes')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    const links = within(screen.getByRole('alert')).getAllByRole('link').map((link) => link.textContent);
+    expect(links).toEqual(['Enter your name.', 'Saturday, 21 August 2027: Please tell us how many are coming.', 'Sunday, 22 August 2027: Please choose yes or no.']);
+  });
+});
+
+describe('RSVP care', () => {
+  it('says at once that nothing was sent when the phone is offline, and keeps the form open', async () => {
+    const online = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    const submit = vi.spyOn(api, 'submitRsvp').mockResolvedValue({ ok: true, duplicate: false });
+    openForm();
+    completeResponse(['attending']);
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    expect(screen.getByText(/You seem to be offline, so nothing has been sent/)).toBeTruthy();
+    expect(submit).not.toHaveBeenCalled();
+    expect(readDraft('confirmation-fingerprint')?.submissionState).toBeUndefined();
+    expect(screen.getByLabelText('Your name').closest('fieldset')?.disabled).toBe(false);
+    online.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await screen.findByRole('heading', { name: 'Your seat is confirmed' });
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not claim nothing was sent when an earlier attempt may have arrived', async () => {
+    vi.spyOn(api, 'submitRsvp').mockRejectedValue(new api.ApiFailure(0, 'unconfirmed'));
+    openForm();
+    completeResponse(['attending']);
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await screen.findByText(/We could not confirm whether your RSVP reached us/);
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    expect(screen.getByText(/We still cannot confirm your earlier RSVP/)).toBeTruthy();
+    expect(screen.queryByText(/nothing has been sent/)).toBeNull();
+  });
+
+  it('tells the guest it is still sending on a weak signal', () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(api, 'submitRsvp').mockImplementation(() => new Promise(() => undefined));
+      openForm();
+      completeResponse(['attending']);
+      fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+      expect(screen.getByRole('button', { name: 'Sending...' })).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(6_100); });
+      expect(screen.getByRole('button', { name: /Still sending, please keep this page open/ })).toBeTruthy();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('offers to clear only when there is something to clear, and asks first', () => {
+    openForm();
+    expect(screen.queryByRole('button', { name: 'Clear my answers' })).toBeNull();
+    completeResponse(['attending']);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear my answers' }));
+    expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toBe('Aminah Rahman');
+    fireEvent.click(screen.getByRole('button', { name: 'Keep my answers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear my answers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, clear it' }));
+    expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toBe('');
+    expect(screen.queryByRole('button', { name: 'Clear my answers' })).toBeNull();
+  });
+
+  it.each([['groom', 'Groom side'], ['bride', 'Bride side']] as const)('points a %s-side guest to their own family to change an answer', (side, name) => {
+    vi.stubEnv('VITE_FAMILY_CONTACTS', JSON.stringify({ day21: [{ name: 'Bride side', phone: '+6590000001' }], day22: [{ name: 'Groom side', phone: '+6580000002' }] }));
+    saveRsvpReceipt('confirmation-fingerprint', {
+      version: 2, guestName: 'Farid', responseId: '123e4567-e89b-42d3-a456-426614174000', confirmedAt: '2026-09-27T00:00:00.000Z',
+      responses: [{ eventId: 'day21', attendance: 'attending', partySize: '2' }, { eventId: 'day22', attendance: 'not-attending', partySize: '' }],
+    });
+    openForm({ ...invitationWith(2, 'open'), side });
+    expect(screen.getByRole('link', { name: `Message ${name} on WhatsApp` })).toBeTruthy();
+    vi.unstubAllEnvs();
+  });
+
+  it('does not tell a guest who declines that they are confirmed', async () => {
+    vi.spyOn(api, 'submitRsvp').mockResolvedValue({ ok: true, duplicate: false });
+    openForm(invitationWith(2, 'open'));
+    completeResponse(['not-attending', 'not-attending']);
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await screen.findByRole('heading', { name: "We'll miss having you on board" });
+    expect(screen.getByText('RECEIVED')).toBeTruthy();
+    expect(screen.queryByText('CONFIRMED')).toBeNull();
+    expect(screen.queryByText('Your destination')).toBeNull();
+  });
+
+  it('shows how to change an answer, with a ready-made WhatsApp message when a family contact exists', () => {
+    vi.stubEnv('VITE_FAMILY_CONTACTS', JSON.stringify({ day22: [{ name: 'Test family', phone: '+6590000001' }] }));
+    saveRsvpReceipt('confirmation-fingerprint', {
+      version: 2, guestName: 'Farid', responseId: '123e4567-e89b-42d3-a456-426614174000', confirmedAt: '2026-09-27T00:00:00.000Z',
+      responses: [{ eventId: 'day22', attendance: 'attending', partySize: '5' }],
+    });
+    openForm();
+    expect(screen.getByRole('heading', { name: 'Farid, your RSVP is in' })).toBeTruthy();
+    const change = screen.getByRole('complementary', { name: 'Need to change your answer?' });
+    expect(change.textContent).toContain('do not send a second RSVP');
+    expect(change.textContent).toContain('or message Test family below');
+    const link = new URL(within(change).getByRole('link', { name: 'Message Test family on WhatsApp' }).getAttribute('href')!);
+    expect(`${link.origin}${link.pathname}`).toBe('https://wa.me/6590000001');
+    expect(link.searchParams.get('text')).toBe("Assalamualaikum, this is Farid. I would like to change my RSVP for Aleem & Nurulain's wedding.");
+    vi.unstubAllEnvs();
   });
 });

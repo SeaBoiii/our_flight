@@ -59,7 +59,8 @@ export type DockStage = 'invite' | 'day' | 'after';
 
 type BoardingDockProps = {
   locale: Locale;
-  checkedIn: boolean;
+  /** True once this device holds a received RSVP, whatever the answer was. */
+  rsvpSent: boolean;
   stage?: DockStage;
   /** Photo gallery link; Photos appears on the day and afterwards only when this is set. */
   gallery?: string;
@@ -69,10 +70,10 @@ type BoardingDockProps = {
 
 /**
  * A ticket-stub dock in the thumb zone, with the gold primary action last:
- * before the wedding Check in (plus Calendar after an attending RSVP); on the
+ * before the wedding RSVP (plus Calendar after an attending RSVP); on the
  * day Directions; afterwards Photos. Directions and a two-day calendar open a sheet.
  */
-export function BoardingDock({ locale, checkedIn, calendarEvents, stage = 'invite', gallery = '' }: BoardingDockProps) {
+export function BoardingDock({ locale, rsvpSent, calendarEvents, stage = 'invite', gallery = '' }: BoardingDockProps) {
   const d = dockCopy[locale];
   const t = copy[locale];
   const visible = useDockVisible();
@@ -109,7 +110,7 @@ export function BoardingDock({ locale, checkedIn, calendarEvents, stage = 'invit
       {/* A modal sheet already makes the rest of the page inert; keeping the dock in place lets
           the dialog hand focus back to the button that opened it without moving the page. */}
       <nav className={`boarding-dock${visible ? ' boarding-dock--visible' : ''}`} aria-label={d.dock} aria-hidden={!visible} inert={!visible ? true : undefined}>
-        <button type="button" className="dock-item" onClick={() => goTo('itinerary', 'itinerary-title')}>
+        <button type="button" className="dock-item" onClick={() => goTo('itinerary-passes', 'itinerary-passes')}>
           <ItineraryIcon /><span>{d.dockItinerary}</span>
         </button>
         {stage === 'invite' ? (
@@ -138,7 +139,7 @@ export function BoardingDock({ locale, checkedIn, calendarEvents, stage = 'invit
         ) : null}
         {stage === 'invite' ? (
           <button type="button" className="dock-item dock-item--primary" onClick={() => goTo('rsvp', 'rsvp-title')}>
-            <PlaneIcon /><span>{checkedIn ? d.dockCheckedIn : d.dockCheckIn}</span>
+            <PlaneIcon /><span>{rsvpSent ? d.dockRsvpSent : d.dockRsvp}</span>
           </button>
         ) : null}
         {stage === 'after' && !gallery ? (
