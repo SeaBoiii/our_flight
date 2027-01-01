@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { BoardingPass } from './components/BoardingPass';
 import { LanguageToggle } from './components/LanguageToggle';
 import { ExperienceBoundary } from './components/ExperienceBoundary';
@@ -78,6 +78,8 @@ export default function App() {
   const [restoredInvitation, setRestoredInvitation] = useState(false);
   // Checked in on an earlier visit, but the formal invitation is still unread.
   const [resumedBoarding, setResumedBoarding] = useState(false);
+  // Went past the boarding pass during this visit, so Back can offer the way straight back.
+  const [hasBoarded, setHasBoarded] = useState(false);
   const [entryMode, setEntryMode] = useState<EntryMode | null>(null);
   const boardingHeadingRef = useRef<HTMLHeadingElement>(null);
   const checkInHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -218,6 +220,7 @@ export default function App() {
       setGateError(null);
       setRestoredInvitation(false);
       setResumedBoarding(false);
+      setHasBoarded(false);
       setEntryMode(null);
       historyVisitRef.current = createUuid();
       historyPositionRef.current = 0;
@@ -232,6 +235,7 @@ export default function App() {
     clearRememberedInvitation();
     markOpened();
     setResumedBoarding(false);
+    setHasBoarded(false);
     setLegacyToken(null);
     setCredential(null);
     setFingerprint('');
@@ -252,20 +256,47 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       if (!invitation) return;
+      // The browser may still glide to where the pass was left with its own Forward button, or to
+      // a spot kept from another invitation. The heading is only here while the pass is showing.
+      window.requestAnimationFrame(() => {
+        if (boardingHeadingRef.current) window.scrollTo({ top: 0, behavior: 'instant' });
+      });
       const entry = entryHistory();
       if (entry?.visit !== historyVisitRef.current) return;
       historyPositionRef.current = entry.position;
       setEntryMode(entry.view === 'boarding' ? null : entry.view);
-      if (entry.view === 'boarding') window.scrollTo({ top: 0, behavior: 'auto' });
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, [invitation]);
 
+  // Back from deep in the invitation must not leave the guest at the foot of the pass. Jump once
+  // the pass is on the page: a glide started earlier is cut short when the page becomes shorter.
+  useLayoutEffect(() => {
+    if (invitation && !entryMode) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [entryMode, invitation]);
+
   useEffect(() => {
     if (!invitation || entryMode) return;
-    const frame = window.requestAnimationFrame(() => boardingHeadingRef.current?.focus({ preventScroll: true }));
-    return () => window.cancelAnimationFrame(frame);
+    const toTop = () => window.scrollTo({ top: 0, behavior: 'instant' });
+    // After a reload the browser puts back the old, much deeper position once the page has
+    // loaded. Undo that, unless the guest has already started to scroll.
+    let timer = 0;
+    const afterLoad = () => { timer = window.setTimeout(toTop); };
+    const release = () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('load', afterLoad);
+      for (const type of ['touchstart', 'wheel'] as const) window.removeEventListener(type, release);
+    };
+    const frame = window.requestAnimationFrame(() => {
+      toTop();
+      boardingHeadingRef.current?.focus({ preventScroll: true });
+    });
+    if (document.readyState !== 'complete') {
+      window.addEventListener('load', afterLoad);
+      for (const type of ['touchstart', 'wheel'] as const) window.addEventListener(type, release, { passive: true });
+    }
+    return () => { window.cancelAnimationFrame(frame); release(); };
   }, [entryMode, invitation]);
 
   // First-time guests: hard-load the journey while they enter their code.
@@ -295,12 +326,17 @@ export default function App() {
   }, [showingBoarding, resumedBoarding, lowData]);
 
   const boardInvitation = (mode: EntryMode | 'boarding') => {
+    // The browser remembers where each screen was left and returns there on Back. Leave the
+    // boarding pass from its top, so that is the place it remembers. (Turning its memory off
+    // with history.scrollRestoration does not last: ScrollTrigger turns it on again.)
+    if (!entryMode) window.scrollTo({ top: 0, behavior: 'instant' });
     historyPositionRef.current += 1;
     window.history.pushState(
       { ourFlightEntry: { visit: historyVisitRef.current, view: mode, position: historyPositionRef.current } },
       '',
       `${window.location.pathname}${window.location.search}`,
     );
+    if (mode !== 'boarding') setHasBoarded(true);
     window.scrollTo({ top: 0, behavior: 'auto' });
     setEntryMode(mode === 'boarding' ? null : mode);
   };
@@ -314,10 +350,14 @@ export default function App() {
     } else {
       rememberEntryHistory(view);
     }
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (view !== 'boarding') window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
-  const toggleLocale = () => setLocale((current) => current === 'en' ? 'ms' : 'en');
+  const toggleLocale = () => {
+    const next = locale === 'en' ? 'ms' : 'en';
+    saveLocale(next, true);
+    setLocale(next);
+  };
 
   const handleUnlock = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -369,6 +409,7 @@ export default function App() {
       setInvitation(invitationForAccess(invitationAccess));
       setRestoredInvitation(false);
       setResumedBoarding(false);
+      setHasBoarded(false);
       setEntryMode(null);
       setAccessInput('');
       saveRememberedInvitation({
@@ -413,7 +454,7 @@ export default function App() {
             reducedMotion={reducedMotion}
             returning={restoredInvitation}
             entryMode={entryMode}
-            onBack={entryMode === 'journey' ? returnToEntry : () => boardInvitation('boarding')}
+            onBack={entryMode === 'journey' || !restoredInvitation ? returnToEntry : () => boardInvitation('boarding')}
             onReplay={() => boardInvitation('journey')}
             onForget={forgetInvitation}
             onClearDevice={() => { clearSavedGuestData(); clearMusicPreference(); forgetInvitation(); }}
@@ -462,10 +503,10 @@ export default function App() {
             <button className="button button-secondary boarding-fast-track" type="button" onClick={returnToEntry}>
               {experienceText.backToItinerary}
             </button>
-          </div> : resumedBoarding ? <div className="boarding-returning">
-            {/* A second visit without having read the invitation: the pass leads, with a way past it. */}
+          </div> : (hasBoarded || resumedBoarding) ? <div className="boarding-returning">
+            {/* Came Back from the invitation, or returned before reading it: a way on without flying again. */}
             <button className="button button-secondary boarding-fast-track" type="button" onClick={() => boardInvitation('fast-track')}>
-              {t.fastTrack}
+              {hasBoarded ? experienceText.backToItinerary : t.fastTrack}
             </button>
           </div> : null}
           {!lowData && music.status !== 'unavailable' ? (

@@ -338,6 +338,27 @@ describe('invitation gate', () => {
     expect(await screen.findByRole('main', { name: 'fast-track experience' })).toBeTruthy();
   });
 
+  it('offers the way back to the itinerary after Back from the invitation, but not before boarding', async () => {
+    render(<App />);
+    await unlockInvitation();
+    expect(screen.queryByRole('button', { name: experienceCopy.en.backToItinerary })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: copy.en.scanTicket }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Back' }, { timeout: 3000 }));
+    fireEvent.click(await screen.findByRole('button', { name: experienceCopy.en.backToItinerary }));
+    expect(await screen.findByRole('main', { name: 'fast-track experience' })).toBeTruthy();
+  });
+
+  it('opens in Malay from a Malay link and remembers a tap on the language button', async () => {
+    window.history.replaceState(null, '', '/?lang=ms');
+    const view = render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'English (EN)' }));
+    expect(await screen.findByLabelText('Invitation code')).toBeTruthy();
+    view.unmount();
+    render(<App />);
+    expect(await screen.findByLabelText('Invitation code')).toBeTruthy();
+    window.history.replaceState(null, '', '/');
+  });
+
   it('forgets the unread note when the guest switches invitation', async () => {
     render(<App />);
     await unlockInvitation();

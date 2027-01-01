@@ -311,6 +311,67 @@ test('fixing an answer never moves the page under the finger, so a second tap ca
   await expect(page.locator('.error-summary .is-solved')).toHaveCount(1);
 });
 
+for (const how of ['the on-screen arrow', 'the browser button'] as const) {
+  test(`Back from the RSVP with ${how} lands at the top of the boarding pass, with a way straight back`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await unlock(page, testCodes.BRIDE_FIRST);
+    // Board from well down the two passes: the browser used to bring the guest back to this spot.
+    await page.evaluate(() => window.scrollTo({ top: 700, behavior: 'instant' }));
+    await page.locator('.ticket-scan-action').evaluate((button) => (button as HTMLButtonElement).click());
+    await expect(page.locator('.static-journey')).toBeVisible();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.locator('#rsvp').evaluate((element) => element.scrollIntoView({ behavior: 'instant', block: 'start' }));
+    await page.waitForTimeout(300);
+    if (how === 'the browser button') await page.goBack();
+    else await page.locator('.experience-back').click();
+    await expect(page.locator('#boarding-title')).toBeVisible();
+    for (const pause of [300, 400, 800]) {
+      await page.waitForTimeout(pause);
+      expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(0);
+    }
+    await expect(page.locator('.ticket-scan-instruction')).toBeInViewport();
+    await page.getByRole('button', { name: 'Back to itinerary', exact: true }).click();
+    await expect(page.locator('#itinerary-title')).toBeFocused();
+    await expect(page.locator('.journey, .static-journey')).toHaveCount(0);
+  });
+}
+
+test('a page reloaded mid-flight reopens at the top of the boarding pass', async ({ page }) => {
+  await unlock(page, testCodes.BRIDE_FIRST);
+  await page.getByRole('button', { name: 'Tap ticket to scan and board', exact: true }).click();
+  await expect(page.locator('.journey')).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 3500, behavior: 'instant' }));
+  await page.waitForTimeout(300);
+  await page.reload();
+  await expect(page.locator('#boarding-title')).toBeFocused();
+  await page.waitForTimeout(900);
+  expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(0);
+  await expect(page.getByRole('button', { name: 'Fast Track to Your Itinerary', exact: true })).toBeInViewport();
+});
+
+test('going back and forth between the pass and the itinerary does not pile up steps for the Back button', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await unlock(page, testCodes.BRIDE_FIRST);
+  await page.getByRole('button', { name: 'Tap ticket to scan and board', exact: true }).click();
+  await page.locator('.experience-back').click();
+  for (let round = 0; round < 2; round += 1) {
+    await page.getByRole('button', { name: 'Back to itinerary', exact: true }).click();
+    await expect(page.locator('#itinerary-title')).toBeFocused();
+    await page.locator('.experience-back').click();
+    await expect(page.locator('#boarding-title')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.history.state?.ourFlightEntry?.position)).toBe(0);
+  }
+});
+
+test('a Malay link opens the check-in in Malay', async ({ page }) => {
+  await page.goto('/?lang=ms');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ms-SG');
+  await expect(page.locator('#check-in-title')).toHaveText('Daftar Masuk Jemputan');
+  await page.getByRole('button', { name: 'English (EN)', exact: true }).click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-SG');
+});
+
 test('the monogram steps aside for guests who asked for less motion too', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await returnToInvitation(page, testCodes.BRIDE_FIRST);

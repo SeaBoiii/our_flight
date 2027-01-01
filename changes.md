@@ -324,6 +324,11 @@ Small flaws fixed: clipped letter tails in the flight captions, *Skip flight* co
 
 The couple's outfits and the family colours are deliberately not on the site.
 
+Later the same day, in a second pull request:
+
+- **Malay guests start in Malay.** `https://rsvp.aleemxnurul.love/?lang=ms` opens in Malay, and so does a phone set to Malay. A tap on the BM/EN button outranks both from then on.
+- **Back lands at the top of the boarding pass.** It used to leave guests at the foot of the page, with boarding again as the only clear way on. A **Back to itinerary** button now continues without repeating the flight.
+
 The parents' names and the family contacts are GitHub repository secrets, passed only to the build step. They are not variables, because a public repository's build logs print those.
 
 ## Not done, and worth doing next
