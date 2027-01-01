@@ -1,5 +1,5 @@
 ﻿import { test, expect } from '@playwright/test';
-import { cardTextDoesNotClipOrOverlap, comfortableTargets, fillRsvp, mockRsvpBridge, noHorizontalOverflow, openJourney, programmeDoesNotOverlap, showBoarding, unlock, type SubmittedPayload } from './helpers';
+import { reopenAfterReading, cardTextDoesNotClipOrOverlap, comfortableTargets, fillRsvp, mockRsvpBridge, noHorizontalOverflow, openJourney, programmeDoesNotOverlap, showBoarding, unlock, type SubmittedPayload } from './helpers';
 import { testCodes, testEndpoint } from './test-config';
 
 test('first and returning visits preserve their own Back and browser-history destinations', async ({ page }) => {
@@ -26,7 +26,7 @@ test('first and returning visits preserve their own Back and browser-history des
   await page.goForward();
   await expect(page.locator('.experience--journey')).toBeVisible();
 
-  await page.reload();
+  await reopenAfterReading(page);
   await expect(page.locator('#itinerary-title')).toBeFocused();
   await expect(page.locator('.returning-greeting')).toHaveText('Welcome back.');
   await expect(page.locator('.journey, .static-journey, .guest-overview, .experience-shortcuts')).toHaveCount(0);
@@ -95,7 +95,7 @@ test('320px Malay at 200 percent text keeps practical controls and details reada
   await page.setViewportSize({ width: 320, height: 740 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await unlock(page, testCodes.BUSINESS);
-  await page.reload();
+  await reopenAfterReading(page);
   await expect(page.locator('#itinerary-title')).toBeFocused();
   await page.getByRole('button', { name: 'Bahasa Melayu (BM)', exact: true }).click();
   await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
@@ -150,7 +150,7 @@ test('data saver automatically keeps a readable flight without preference contro
   await openJourney(page);
   await expect(page.locator('.static-journey')).toBeVisible();
   await expect(page.locator('.static-journey img, canvas')).toHaveCount(0);
-  await page.reload();
+  await reopenAfterReading(page);
   await expect(page.locator('#itinerary-title')).toBeFocused();
   await openJourney(page);
   await expect(page.locator('.static-journey')).toBeVisible();
@@ -163,7 +163,7 @@ test('320px boarding and returning itinerary remain readable', async ({ page }, 
   await unlock(page, testCodes.BUSINESS);
   await noHorizontalOverflow(page);
   await comfortableTargets(page.locator('.boarding-page button'));
-  await page.reload();
+  await reopenAfterReading(page);
   await expect(page.locator('#itinerary-title')).toBeFocused();
   await expect(page.locator('.itinerary-section')).toContainText('10:00');
   await expect(page.locator('.itinerary-section')).toContainText('10:45');

@@ -6,6 +6,7 @@ import { saveRememberedInvitation, saveRsvpReceipt, type SavedInvitation } from 
 import { copy } from '../copy';
 import { experienceCopy } from '../experienceCopy';
 import type { Invitation, Locale } from '../types';
+import { markOpened } from '../unopenedInvitation';
 
 const experienceState = vi.hoisted(() => ({ failed: false, lowData: false }));
 vi.mock('../useLowDataMode', () => ({ useLowDataMode: () => experienceState.lowData }));
@@ -302,9 +303,47 @@ describe('invitation gate', () => {
     expect(screen.queryByRole('main', { name: 'fast-track experience' })).toBeNull();
     firstVisit.unmount();
 
+    markOpened(); // The invitation card was read on that visit.
     render(<App />);
     expect((await screen.findByRole('main', { name: 'fast-track experience' })).getAttribute('data-returning')).toBe('true');
     expect(screen.queryByLabelText('Invitation code')).toBeNull();
+  });
+
+  it('keeps opening on the boarding pass until the invitation has been read, with a shortcut for a guest in a hurry', async () => {
+    const firstVisit = render(<App />);
+    await unlockInvitation();
+    firstVisit.unmount();
+
+    const secondVisit = render(<App />);
+    expect(await screen.findByText(copy.en.ticketReady)).toBeTruthy();
+    expect(screen.queryByLabelText('Invitation code')).toBeNull();
+    expect(screen.queryByRole('main', { name: 'fast-track experience' })).toBeNull();
+    expect(window.history.state?.ourFlightEntry).toMatchObject({ view: 'boarding', position: 0 });
+    fireEvent.click(screen.getByRole('button', { name: copy.en.fastTrack }));
+    expect(await screen.findByRole('main', { name: 'fast-track experience' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByText(copy.en.ticketReady)).toBeTruthy();
+    secondVisit.unmount();
+  });
+
+  it('opens a guest who has already replied on the itinerary, even if the invitation was never read here', async () => {
+    const firstVisit = render(<App />);
+    await unlockInvitation();
+    firstVisit.unmount();
+    saveRsvpReceipt(await sha256Hex('ALPHA123'), {
+      version: 2, guestName: 'Farid', responseId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', confirmedAt: '2026-09-27T00:00:00.000Z',
+      responses: [{ eventId: 'day22', attendance: 'attending', partySize: '2' }],
+    });
+    render(<App />);
+    expect(await screen.findByRole('main', { name: 'fast-track experience' })).toBeTruthy();
+  });
+
+  it('forgets the unread note when the guest switches invitation', async () => {
+    render(<App />);
+    await unlockInvitation();
+    expect(window.localStorage.getItem('our-flight:unopened')).toBe(await sha256Hex('ALPHA123'));
+    fireEvent.click(screen.getByRole('button', { name: copy.en.forgetInvitation }));
+    expect(window.localStorage.getItem('our-flight:unopened')).toBeNull();
   });
 
   describe('wedding-day boarding shortcut', () => {
@@ -330,6 +369,16 @@ describe('invitation gate', () => {
       expect(window.history.state?.ourFlightEntry).toMatchObject({ view: 'fast-track', position: 1 });
       expect(container.querySelector('.boarding-page')).toBeNull();
       expect(screen.queryByRole('main', { name: 'journey experience' })).toBeNull();
+    });
+
+    it('takes a guest who checked in earlier straight to the itinerary on the event day', async () => {
+      vi.setSystemTime(new Date('2027-08-20T13:00:00+08:00'));
+      const earlier = render(<App />);
+      await unlockInvitation();
+      earlier.unmount();
+      vi.setSystemTime(new Date('2027-08-22T11:00:00+08:00'));
+      render(<App />);
+      expect(await screen.findByRole('main', { name: 'fast-track experience' })).toBeTruthy();
     });
 
     it('does not offer the shortcut before the wedding', async () => {

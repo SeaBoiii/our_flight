@@ -30,6 +30,7 @@ import { FamilyContacts } from './FamilyContacts';
 import { GuestInfo } from './GuestInfo';
 import { ReturningSummary } from './ReturningSummary';
 import { hostsFor } from '../hosts';
+import { markOpened } from '../unopenedInvitation';
 import { contactGreeting, contactsForEvents, familyContacts, whatsAppUrl } from '../familyContacts';
 import { LanguageToggle } from './LanguageToggle';
 import { MusicToggle } from './MusicToggle';
@@ -144,6 +145,23 @@ export default function InvitationExperience({
     });
     return () => trigger.kill();
   }, []);
+
+  // The invitation counts as read once the couple's names have been on screen, or when the
+  // guest chose to go straight to the itinerary. Later visits then open there.
+  useEffect(() => {
+    const names = entryMode === 'journey' ? experienceRef.current?.querySelector('.invitation-card h1') : null;
+    if (!names || typeof IntersectionObserver !== 'function') {
+      markOpened();
+      return undefined;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      markOpened();
+      observer.disconnect();
+    }, { threshold: 0.5 });
+    observer.observe(names);
+    return () => observer.disconnect();
+  }, [entryMode, locale]);
 
   // Section reveals: one GSAP context for the whole page, reverted on unmount.
   useGsapScene(experienceRef, () => {

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import {
+import { reopenAfterReading,
   cardTextDoesNotClipOrOverlap, comfortableTargets, fastTrack, fillRsvp, fitsPhone, mockRsvpBridge,
   journeyCueFitsFirstScreen, noHorizontalOverflow, programmeDoesNotOverlap,
   openJourney, returnToInvitation, showBoarding, snapshot, ticketInstructionPrecedesTickets, unlock,
@@ -54,6 +54,26 @@ test('first bride unlock preserves boarding scan and cinematic content order', a
   await journeyCueFitsFirstScreen(page);
 });
 
+test('a guest interrupted after the code still gets the invitation next time, then the itinerary once it is read', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await unlock(page, testCodes.BRIDE_FIRST);
+  await page.reload();
+  await expect(page.locator('#boarding-title')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Fast Track to Your Itinerary', exact: true })).toBeVisible();
+  await noHorizontalOverflow(page);
+  await page.getByRole('button', { name: 'Tap ticket to scan and board', exact: true }).click();
+  await expect(page.locator('.static-journey')).toBeVisible();
+  // Leaving before the card is reached does not count as having read it.
+  await page.reload();
+  await expect(page.locator('#boarding-title')).toBeFocused();
+  await page.getByRole('button', { name: 'Tap ticket to scan and board', exact: true }).click();
+  await page.locator('.invitation-card h1').evaluate((element) => element.scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('our-flight:unopened'))).toBeNull();
+  await page.reload();
+  await expect(page.locator('#itinerary-title')).toBeFocused();
+  await expect(page.locator('.returning-greeting')).toHaveText('Welcome back.');
+});
+
 test('reopened groom invitation opens the itinerary directly and preserves replay and browser history', async ({ page, context }) => {
   // First check-in deliberately hard-loads the journey; count only what the
   // remembered (reopened) visit requests.
@@ -62,7 +82,7 @@ test('reopened groom invitation opens the itinerary directly and preserves repla
   page.on('request', (request) => {
     if (/\/flight\/(?:runway|cabin|sky|aircraft|clouds)|\/components\/Journey\.tsx|\/cloudRenderer\.ts/.test(request.url())) journeyRequests.push(request.url());
   });
-  await page.reload();
+  await reopenAfterReading(page);
   await expect(page.locator('#itinerary-title')).toBeFocused();
   await expect(page.locator('.returning-welcome')).toContainText('Welcome back');
   await expect(page.getByLabel('Invitation code', { exact: true })).toHaveCount(0);

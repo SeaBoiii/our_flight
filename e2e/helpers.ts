@@ -9,9 +9,15 @@ export async function unlock(page: Page, code: string = testCodes.BRIDE_BUSINESS
   await expect(page.locator('#boarding-title')).toBeVisible();
 }
 
+/** Comes back later, having already read the formal invitation once. */
+export async function reopenAfterReading(page: Page) {
+  await page.evaluate(() => localStorage.removeItem('our-flight:unopened'));
+  await page.reload();
+}
+
 export async function returnToInvitation(page: Page, code: string = testCodes.BRIDE_BUSINESS) {
   await unlock(page, code);
-  await page.reload();
+  await reopenAfterReading(page);
   await expect(page.locator('#itinerary-title')).toBeFocused();
   await expect(page.locator('.returning-welcome')).toContainText('Welcome back');
 }

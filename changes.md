@@ -316,6 +316,8 @@ All from Higgsfield, 39 credits in total.
 | Guests saw Economy or First Class | Everyone flies First Class |
 | The formal invitation named no parents, date or place | It names both sets of parents, the guest's own days and the ballroom |
 | Nothing about attire, prayers or children | A *Before you fly* card under the itinerary |
+| A guest who typed the code, closed the page and came back later skipped the formal invitation | The boarding pass opens again until the invitation has been read once, with a shortcut to the itinerary |
+| The WhatsApp link preview showed AN2108 to every guest | A neutral golden-hour preview, with new artwork made by Codex |
 | The Malay programme for 22 August said the groom only | Both languages follow the couple's programme for each day |
 
 Small flaws fixed: clipped letter tails in the flight captions, *Skip flight* covering a line of text, the A&N pill covering headings, the 10 and 11 px labels guests read or act on (dock, *Skip flight*, countdown units, pass and itinerary fields, map legend, wedding-day card), the Malay seat on the boarding pass, and a tap that could be caught by a boarding pass still settling into place.

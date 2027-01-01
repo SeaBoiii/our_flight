@@ -4,11 +4,13 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 // A code-native layout keeps the couple's names crisp and the original monogram exact.
-// Golden Hour Departure: midnight Changi, a departures board and champagne gold.
+// Golden Hour Departure: the airliner above the clouds, a departures board and champagne gold.
+// The preview is the same for every guest, so it must stay neutral: no flight number and no
+// exact date, because those belong to one day and some guests are invited to the other.
 const root = new URL('../', import.meta.url);
 const data = async (file, mime) => `data:${mime};base64,${(await readFile(new URL(file, root))).toString('base64')}`;
-const [airport, font, italic, mono, logo] = await Promise.all([
-  data('public/flight/airport-landscape-1440.webp', 'image/webp'),
+const [sky, font, italic, mono, logo] = await Promise.all([
+  data('artwork/social/preview.png', 'image/png'),
   data('src/assets/fonts/instrument-serif-latin-400.woff2', 'font/woff2'),
   data('src/assets/fonts/instrument-serif-latin-400-italic.woff2', 'font/woff2'),
   data('src/assets/fonts/ibm-plex-mono-latin-500.woff2', 'font/woff2'),
@@ -25,7 +27,7 @@ try {
     @font-face{font-family:Board;font-weight:500;src:url('${mono}')}
     *{box-sizing:border-box}body{margin:0;background:#04121b;color:#f8f3ea;font-family:Board,monospace}
     main{position:relative;width:1200px;height:630px;padding:54px 72px;overflow:hidden;
-      background:radial-gradient(70% 80% at 85% 10%,#e3a37c33,transparent 60%),linear-gradient(90deg,#04121bf0 0%,#04121bb3 55%,#04121b80 100%),url('${airport}') center/cover}
+      background:linear-gradient(90deg,#04121bd9 0%,#04121b99 42%,#04121b1a 72%,transparent 100%),linear-gradient(0deg,#04121bb3 0%,transparent 34%),url('${sky}') center/cover}
     main::after{content:'';position:absolute;left:0;right:0;bottom:0;height:16px;background:url("${songket}") repeat-x 0 0/28px 16px;opacity:.7}
     header{display:flex;align-items:center;gap:18px;font-size:13px;letter-spacing:4px;color:#ead3a2}
     header img{width:78px;filter:brightness(0) invert(1);opacity:.95}
@@ -40,7 +42,7 @@ try {
     footer{position:absolute;left:72px;right:72px;bottom:44px;display:flex;justify-content:space-between;padding-top:18px;border-top:1px solid #d9b47255;font-size:12px;letter-spacing:3px;color:#ead3a2}
   </style></head><body><main>
     <header><img src="${logo}" alt="">OUR FLIGHT · A WEDDING INVITATION</header>
-    <div class="board"><div><small>FLIGHT</small><span>${flaps('AN2108')}</span></div><div><small>TO</small><span>${flaps('FOREVER')}</span></div><div><small>STATUS</small><span class="status">${flaps('ON TIME')}</span></div></div>
+    <div class="board"><div><small>FROM</small><span>${flaps('SINGAPORE')}</span></div><div><small>TO</small><span>${flaps('FOREVER')}</span></div><div><small>STATUS</small><span class="status">${flaps('ON TIME')}</span></div></div>
     <h1>Aleem <em>&amp;</em> Nurulain</h1><p>Two hearts. One destination.</p>
     <footer><span>AUGUST 2027</span><span>CROWNE PLAZA · CHANGI AIRPORT</span></footer>
   </main></body></html>`);

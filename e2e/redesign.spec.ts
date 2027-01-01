@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { unlock, returnToInvitation, openJourney, showBoarding, noHorizontalOverflow, comfortableTargets, mockRsvpBridge, fillRsvp, cardTextDoesNotClipOrOverlap, withoutMotionLayers } from './helpers';
+import { reopenAfterReading, unlock, returnToInvitation, openJourney, showBoarding, noHorizontalOverflow, comfortableTargets, mockRsvpBridge, fillRsvp, cardTextDoesNotClipOrOverlap, withoutMotionLayers } from './helpers';
 import { testCodes } from './test-config';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -201,13 +201,13 @@ test('verified names persist only with their invitation and clear with device in
   await expect(page.locator('.ticket-paper-passenger').first()).not.toContainText('Remembered Guest');
   await openJourney(page);
   await expect(page.locator('.personal-salutation')).toHaveCount(0);
-  await page.reload();
+  await reopenAfterReading(page);
   await expect(page.locator('.returning-greeting')).toHaveText('Welcome back.');
   await page.locator('.device-settings summary').click();
   await page.getByRole('button', { name: 'Forget this device', exact: true }).click();
   await expect(page.locator('#check-in-title')).toBeVisible();
   await unlock(page, testCodes.BRIDE_ECONOMY);
-  await page.reload();
+  await reopenAfterReading(page);
   await expect(page.locator('.returning-greeting')).toHaveText('Welcome back.');
   await expect(page.locator('.rsvp-confirmation')).toHaveCount(0);
   expect(submissions).toHaveLength(1);
@@ -345,7 +345,7 @@ test('check-in, boarding and the full invitation pass automated accessibility ch
   await page.getByRole('button', { name: 'Tap ticket to scan and board', exact: true }).click();
   await expect(page.locator('.static-journey')).toBeVisible();
   await scan('invitation');
-  await page.reload();
+  await reopenAfterReading(page);
   await expect(page.locator('#itinerary-title')).toBeFocused();
   await scan('returning-itinerary');
 });
