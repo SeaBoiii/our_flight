@@ -91,4 +91,11 @@ test('first visit on an event day can skip straight from boarding to the itinera
   await expect(page.locator('#itinerary-title')).toBeInViewport();
   await expect(page.locator('.today-panel--during')).toBeVisible();
   await expect(page.locator('.journey, .static-journey')).toHaveCount(0);
+
+  // Back lands at the top of the pass, so the way on must be on that first screen too.
+  await page.locator('.experience-back').click();
+  const onward = page.getByRole('button', { name: 'Back to itinerary', exact: true });
+  await expect(onward).toBeInViewport();
+  await onward.click();
+  await expect(page.locator('#itinerary-title')).toBeFocused();
 });

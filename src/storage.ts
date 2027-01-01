@@ -3,6 +3,7 @@ import { sha256Hex } from './invitations';
 
 const INVITATION_KEY = 'our-flight:access';
 const LOCALE_KEY = 'our-flight:language';
+const LOCALE_CHOSEN_KEY = 'our-flight:locale-chosen';
 
 export type SavedInvitation = {
   version: 4;
@@ -109,12 +110,32 @@ export function clearRememberedInvitation(): void {
   try { storage('local')?.removeItem(INVITATION_KEY); } catch { /* Nothing else to clear. */ }
 }
 
-export function readLocale(): 'en' | 'ms' {
-  try { return storage('local')?.getItem(LOCALE_KEY) === 'ms' ? 'ms' : 'en'; } catch { return 'en'; }
+/** The language named by the link itself: ?lang=ms (or bm) in the Malay message, ?lang=en otherwise. */
+function linkLocale(): 'en' | 'ms' | null {
+  const value = new URLSearchParams(window.location.search).get('lang')?.trim().toLowerCase();
+  return value === 'ms' || value === 'bm' ? 'ms' : value === 'en' ? 'en' : null;
 }
 
-export function saveLocale(locale: 'en' | 'ms'): void {
-  try { storage('local')?.setItem(LOCALE_KEY, locale); } catch { /* Active for this visit. */ }
+/**
+ * The language to open in. In order: the guest's own choice with the language
+ * button, Malay from an earlier visit, the link, the phone's language, English.
+ * An earlier "en" alone is not a choice: it was saved by default.
+ */
+export function readLocale(): 'en' | 'ms' {
+  try {
+    const target = storage('local');
+    const saved = target?.getItem(LOCALE_KEY);
+    if (saved === 'ms' || (saved === 'en' && target?.getItem(LOCALE_CHOSEN_KEY) === '1')) return saved;
+  } catch { /* Fall through to the link and the phone. */ }
+  return linkLocale() ?? (/^ms\b/i.test(window.navigator.language ?? '') ? 'ms' : 'en');
+}
+
+/** `chosen` marks a tap on the language button, which outranks links and the phone from then on. */
+export function saveLocale(locale: 'en' | 'ms', chosen = false): void {
+  try {
+    storage('local')?.setItem(LOCALE_KEY, locale);
+    if (chosen) storage('local')?.setItem(LOCALE_CHOSEN_KEY, '1');
+  } catch { /* Active for this visit. */ }
 }
 
 export function readReducedMotion(): boolean {
