@@ -59,6 +59,7 @@ test('a guest interrupted after the code still gets the invitation next time, th
   await unlock(page, testCodes.BRIDE_FIRST);
   await page.reload();
   await expect(page.locator('#boarding-title')).toBeFocused();
+  await expect(page.locator('#boarding-title')).toHaveCSS('outline-style', 'none');
   await expect(page.getByRole('button', { name: 'Fast Track to Your Itinerary', exact: true })).toBeVisible();
   await noHorizontalOverflow(page);
   await page.getByRole('button', { name: 'Tap ticket to scan and board', exact: true }).click();
