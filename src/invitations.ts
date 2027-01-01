@@ -10,11 +10,14 @@ import type {
 } from './types';
 import { day21Reception, day21Full, day22, presentInvitationEvent } from './invitationEvents';
 
+const everyoneFlies: LocalizedText = { en: 'First Class', ms: 'Kelas Pertama' };
 const labels: Record<CabinClass, LocalizedText> = {
-  economy: { en: 'Economy', ms: 'Kelas Ekonomi' },
-  'premium-economy': { en: 'Premium Economy', ms: 'Kelas Ekonomi Premium' },
-  business: { en: 'Business', ms: 'Kelas Perniagaan' },
-  first: { en: 'First Class', ms: 'Kelas Pertama' },
+  // Every guest flies in the same cabin. The class behind a code only decides
+  // which days it opens; it is never shown, so nobody feels ranked.
+  economy: everyoneFlies,
+  'premium-economy': everyoneFlies,
+  business: everyoneFlies,
+  first: everyoneFlies,
 };
 
 const CLASS_CODE_PATTERN = /^[A-Z0-9]{8,12}$/;

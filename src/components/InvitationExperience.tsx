@@ -12,7 +12,7 @@ import { useMinuteClock } from '../useMinuteClock';
 import { dockCopy } from '../dockCopy';
 import { ExperienceBoundary } from './ExperienceBoundary';
 import { experienceCopy } from '../experienceCopy';
-import { readRsvpReceipt } from '../storage';
+import { readRsvpDraftState, readRsvpReceipt } from '../storage';
 import { useLowDataMode } from '../useLowDataMode';
 import { gsap, ScrollTrigger, SplitText } from '../motion/gsap';
 import { useGsapScene } from '../motion/useGsapScene';
@@ -27,6 +27,10 @@ import { BoardingDock } from './BoardingDock';
 import { DepartureBoard } from './DepartureBoard';
 import { TodayPanel } from './TodayPanel';
 import { FamilyContacts } from './FamilyContacts';
+import { GuestInfo } from './GuestInfo';
+import { ReturningSummary } from './ReturningSummary';
+import { hostsFor } from '../hosts';
+import { markOpened } from '../unopenedInvitation';
 import { contactGreeting, contactsForEvents, familyContacts, whatsAppUrl } from '../familyContacts';
 import { LanguageToggle } from './LanguageToggle';
 import { MusicToggle } from './MusicToggle';
@@ -83,10 +87,13 @@ export default function InvitationExperience({
   const today = weddingDay(invitation.events, now);
   const landed = departureStatus(invitation.events, now).phase === 'landed';
   const dockStage = today ? 'day' : landed ? 'after' : 'invite';
+  const showSummary = entryMode === 'fast-track' && !today && !landed;
   const gallery = galleryUrl();
+  const hosts = hostsFor(invitation.events);
   const contacts = contactsForEvents(familyContacts(), invitation.events);
   const todayContact = today ? contacts.find((contact) => contact.day === today.event.id) : undefined;
   const attendingEvents = invitation.events.filter((event) => receipt?.responses.some((answer) => answer.eventId === event.id && answer.attendance === 'attending'));
+  const declinedAll = !!receipt && !attendingEvents.length;
   const [addressCopied, setAddressCopied] = useState(false);
   const experienceRef = useRef<HTMLElement>(null);
   const footerRef = useRef<HTMLElement>(null);
@@ -126,16 +133,39 @@ export default function InvitationExperience({
     return () => trigger.kill();
   }, []);
 
+  // The monogram steps aside once the guest starts scrolling, for everyone: it must not
+  // sit on the words for guests who asked for less motion or are saving data.
+  useEffect(() => {
+    const navigation = experienceRef.current?.querySelector('.experience-nav');
+    if (!navigation) return undefined;
+    const trigger = ScrollTrigger.create({
+      start: 120,
+      end: 99999999, // Stays on at the very bottom too; 'max' would switch off on the last pixel.
+      toggleClass: { targets: navigation, className: 'experience-nav--condensed' },
+    });
+    return () => trigger.kill();
+  }, []);
+
+  // The invitation counts as read once the couple's names have been on screen, or when the
+  // guest chose to go straight to the itinerary. Later visits then open there.
+  useEffect(() => {
+    const names = entryMode === 'journey' ? experienceRef.current?.querySelector('.invitation-card h1') : null;
+    if (!names || typeof IntersectionObserver !== 'function') {
+      markOpened();
+      return undefined;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      markOpened();
+      observer.disconnect();
+    }, { threshold: 0.5 });
+    observer.observe(names);
+    return () => observer.disconnect();
+  }, [entryMode, locale]);
+
   // Section reveals: one GSAP context for the whole page, reverted on unmount.
   useGsapScene(experienceRef, () => {
     const root = experienceRef.current!;
-    // The navigation bar condenses once the guest starts scrolling.
-    ScrollTrigger.create({
-      start: 120,
-      end: 'max',
-      toggleClass: { targets: root.querySelector('.experience-nav')!, className: 'experience-nav--condensed' },
-    });
-
     // Formal invitation: each line rises through a mask.
     gsap.utils.toArray<HTMLElement>('[data-reveal-lines]', root).forEach((element) => {
       const split = SplitText.create(element, { type: 'lines', mask: 'lines', linesClass: 'reveal-line' });
@@ -175,6 +205,7 @@ export default function InvitationExperience({
       // Each pass is laid down from its top edge. It leans away, never towards the guest,
       // so even a long pass stays inside the screen while it settles.
       gsap.from(card, { y: 70, opacity: 0, rotationX: -22, scale: 0.94, transformPerspective: 1100, transformOrigin: '50% 0%', duration: 1.2, ease: 'expo.out',
+        onComplete: () => card.classList.add('is-settled'),
         scrollTrigger: { trigger: card, start: 'top 90%', once: true } });
       // Then it tips gently with the scroll, like a card held in the hand, and its band catches the light.
       const pass = card.querySelector('.itinerary-pass');
@@ -311,9 +342,23 @@ export default function InvitationExperience({
           <p className="bismillah" lang="ar" dir="rtl">{t.bismillah}</p>
           <p className="salam" data-reveal-lines>{t.salam}</p>
           {receipt?.guestName ? <p className="personal-salutation">{words.personalInvite(receipt.guestName)}</p> : null}
+          <p className="formal-copy" data-reveal-lines>{hosts.length ? t.formalOpening : t.formalOpeningFamilies}</p>
+          {hosts.length ? <div className="invitation-hosts">
+            {hosts.map((host) => (
+              <div key={host.day} data-reveal>
+                <p className="invitation-hosts-role">{localized(host.role, locale)}</p>
+                <p className="invitation-hosts-names"><span>{host.names[0]}</span>{host.names[1] ? <> <i>&amp;</i> <span>{host.names[1]}</span></> : null}</p>
+              </div>
+            ))}
+          </div> : null}
           <p className="formal-copy" data-reveal-lines>{t.formalInvite}</p>
-          <p className="invitation-names-label">{locale === 'ms' ? 'Majlis perkahwinan' : 'The wedding of'}</p>
           <h1>Aleem <span>&amp;</span> Nurulain</h1>
+          <div className="invitation-when" data-reveal>
+            {invitation.events.map((event) => (
+              <p key={event.id}><time dateTime={event.dateIso}>{localized(event.dateLabel, locale)}</time><span>{localized(event.title, locale)}, {event.time}</span></p>
+            ))}
+            <p className="invitation-where">{locale === 'ms' ? `${t.ballroom} ${invitation.ballroom}` : `${invitation.ballroom} ${t.ballroom}`}<span>{invitation.hotel}</span></p>
+          </div>
           <p className="blessing" data-reveal-lines>{t.blessing}</p>
         </div>
       </section>
@@ -324,7 +369,8 @@ export default function InvitationExperience({
       <section id="itinerary" className="itinerary-section" aria-labelledby="itinerary-title">
         {entryMode === 'fast-track' ? <div className="returning-welcome">
           <p className="returning-greeting">{receipt?.guestName ? words.welcomeName(receipt.guestName) : words.welcome}</p>
-          <p>{words.thankYou}</p>
+          {/* On the day itself today's gate card leads, so the summary steps aside. */}
+          {showSummary ? <ReturningSummary invitation={invitation} receipt={receipt} pending={!receipt && !!readRsvpDraftState(fingerprint)?.draft.submissionState} locale={locale} /> : null}
           <button
             className="button button-text invitation-replay"
             type="button"
@@ -345,7 +391,7 @@ export default function InvitationExperience({
         ) : null}
         <div className="section-heading">
           <p className="eyebrow">{localized(invitation.cabinLabel, locale)}</p>
-          <h2 id="itinerary-title" tabIndex={-1} key={`itinerary-${locale}`}>{t.itinerary}</h2>
+          <h2 id="itinerary-title" tabIndex={-1} aria-describedby={showSummary ? 'returning-summary' : undefined} key={`itinerary-${locale}`}>{t.itinerary}</h2>
           <p>{t.singaporeTime}</p>
         </div>
 
@@ -353,7 +399,7 @@ export default function InvitationExperience({
         <TodayPanel day={today} landed={landed} gallery={gallery} now={now} locale={locale}
           helpUrl={todayContact ? whatsAppUrl(todayContact, contactGreeting(todayContact, invitation.events, locale)) : undefined} />
 
-        <div className={`itinerary-list${motion ? ' itinerary-list--motion' : ''}`}>
+        <div id="itinerary-passes" tabIndex={-1} role="group" aria-labelledby="itinerary-title" className={`itinerary-list${motion ? ' itinerary-list--motion' : ''}`}>
           {/* Days that have landed move below the ones still to come. */}
           {[...invitation.events].sort((left, right) => Number(now >= eventWindow(left).end) - Number(now >= eventWindow(right).end)).map((event) => {
             const displayDate = localized(event.dateLabel, locale);
@@ -392,13 +438,8 @@ export default function InvitationExperience({
                           const placeholder = item.time === '--:--';
                           return (
                             <li key={`${event.id}-programme-${index}`}>
-                              <span
-                                className={`programme-time${placeholder ? ' programme-time--placeholder' : ''}`}
-                                aria-label={placeholder ? t.programmeTimePlaceholder : undefined}
-                              >
-                                {item.time}
-                              </span>
-                              <span>{localized(item.title, locale)}</span>
+                              <span className="programme-time" aria-hidden={placeholder || undefined}>{item.time}</span>
+                              <span>{localized(item.title, locale)}{placeholder ? <small className="programme-unconfirmed">{t.programmeTimePlaceholder}</small> : null}</span>
                             </li>
                           );
                         })}
@@ -423,6 +464,7 @@ export default function InvitationExperience({
             );
           })}
         </div>
+        <GuestInfo events={invitation.events} locale={locale} />
         <a className="itinerary-rsvp button button-text" href="#rsvp" onClick={(event) => focusSection(event, 'rsvp-title')}>{t.rsvpTitle}<ArrowDownIcon /></a>
       </section>
 
@@ -478,7 +520,7 @@ export default function InvitationExperience({
         onReceiptChange={setReceipt}
       />
 
-      <BoardingDock locale={locale} checkedIn={!!receipt} calendarEvents={attendingEvents} stage={dockStage} gallery={gallery} />
+      <BoardingDock locale={locale} rsvpSent={!!receipt} calendarEvents={attendingEvents} stage={dockStage} gallery={gallery} />
 
       <footer ref={footerRef} className="site-footer">
         {!lowData ? (
@@ -493,8 +535,8 @@ export default function InvitationExperience({
         <LivingLoop watch={footerRef} src={`${base}${goldenArrivalVideo}`} className="arrival-sky-live" enabled={arrivalLoop} />
         <div className="site-footer-content">
           <img src={`${base}monogram-a-and-n-display.webp`} alt="" width="120" height="83" loading="lazy" decoding="async" />
-          <p className="arrival-title">{design.arrivalTitle}</p>
-          <p className="arrival-body">{design.arrivalBody}</p>
+          <p className="arrival-title">{declinedAll ? design.arrivalTitleDeclined : design.arrivalTitle}</p>
+          <p className="arrival-body">{declinedAll ? design.arrivalBodyDeclined : design.arrivalBody}</p>
           <p className="site-footer-mark">{t.footer}</p>
           {onForget ? <button className="button button-text invitation-forget" type="button" onClick={onForget}>{t.forgetInvitation}</button> : null}
           {onClearDevice ? <details className="device-settings">

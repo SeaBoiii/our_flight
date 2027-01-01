@@ -74,3 +74,9 @@ Encode with `python scripts/prepare-stationery-assets.py` and `node scripts/prep
 - **../video/cruise-loop-master.mp4:** Cinema Studio Video 3.0, 6 s, with `cruise.png` as both the first and the last frame: the aircraft holds its place, the clouds slide beneath it and the beacon blinks.
 
 Encoded by the same two scripts.
+
+## Link preview
+
+`artwork/social/preview.png` is the background of the picture shown when the link is shared in WhatsApp. Codex made it with its image tool from `cruise.png` and the golden-hour sky, and contains no text. `node scripts/render-social.mjs` sets the names and the departures board over it in the site's own fonts and writes `public/og.jpg`.
+
+Every guest sees the same preview, so keep it neutral: no flight number and no exact date, because some guests are invited to only one of the two days. When the picture changes, raise the `?v=` number on the three `og.jpg` links in `index.html` so that apps fetch the new one.

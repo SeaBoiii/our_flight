@@ -2,11 +2,17 @@ import type { Locale } from './types';
 
 type ExperienceCopy = {
   restoredTitle: string;
-  restoredBody: string;
+  restoredTitleName: (name: string) => string;
+  restoredAttending: string;
+  restoredMixed: string;
+  restoredDeclining: string;
+  restoredNotYou: string;
+  changeTitle: string;
+  changeBody: (contact: string) => string;
+  changeMessage: (name: string) => string;
   stored: string;
   storedWithName: string;
   notStored: string;
-  corrections: string;
   anotherGuest: string;
   anotherGuestBody: string;
   startAnotherGuest: string;
@@ -22,15 +28,21 @@ type ExperienceCopy = {
 
 export const rsvpExperienceCopy: Record<Locale, ExperienceCopy> = {
   en: {
-    restoredTitle: 'RSVP received on this device',
-    restoredBody: 'These answers were confirmed earlier in this browser. They may belong to another guest who used this device.',
+    restoredTitle: 'Your RSVP is in',
+    restoredTitleName: (name) => `${name}, your RSVP is in`,
+    restoredAttending: 'You told us you are coming. We cannot wait to see you.',
+    restoredMixed: 'Here is what you told us.',
+    restoredDeclining: 'You told us you cannot make it. Thank you for letting us know.',
+    restoredNotYou: 'Not you? This device was used for an earlier RSVP. You can send your own below.',
+    changeTitle: 'Need to change your answer?',
+    changeBody: (name) => `Just reply to our invitation message${name ? `, or message ${name} below,` : ''} and we will update it for you. Please do not send a second RSVP, as it would be counted twice.`,
+    changeMessage: (name) => `Assalamualaikum${name ? `, this is ${name}` : ''}. I would like to change my RSVP for Aleem & Nurulain's wedding.`,
     stored: 'A confirmation is saved on this device for your next visit. Your personal message is not saved with it.',
     storedWithName: 'Your name and confirmation are saved on this device for your next visit. Your personal message is not saved with them.',
     notStored: 'Your RSVP was received, but this browser could not save the confirmation for your next visit. You can keep a screenshot for your records.',
-    corrections: 'To change a response or check an RSVP sent elsewhere, please reply to the original invitation message so we can help.',
-    anotherGuest: 'Another guest using this device',
-    anotherGuestBody: 'Start a separate RSVP for another guest. The earlier RSVP will remain received; its saved confirmation on this device will be replaced. This does not change the earlier response.',
-    startAnotherGuest: 'Start another guest’s RSVP',
+    anotherGuest: 'RSVP for someone else',
+    anotherGuestBody: 'This starts a new RSVP for a different person or family. It does not change the answer above, which stays with us. Only the copy saved on this device is replaced.',
+    startAnotherGuest: 'Start a separate RSVP',
     cancel: 'Keep this confirmation',
     unconfirmed: 'We could not confirm whether your RSVP reached us. Your answers are kept unchanged so you can safely try sending again. To change them, please reply to the original invitation message.',
     conflict: 'An earlier RSVP was received with different answers. Please reply to the original invitation message to check or change it. Sending again here could create a separate response.',
@@ -41,15 +53,21 @@ export const rsvpExperienceCopy: Record<Locale, ExperienceCopy> = {
     pendingNotSaved: 'This browser could not save your attempted response. Keep this page open to retry the same answers, or reply to the original invitation message for help.',
   },
   ms: {
-    restoredTitle: 'RSVP diterima pada peranti ini',
-    restoredBody: 'Jawapan ini telah disahkan sebelum ini melalui pelayar ini. Jawapan ini mungkin milik tetamu lain yang menggunakan peranti ini.',
+    restoredTitle: 'RSVP anda telah diterima',
+    restoredTitleName: (name) => `${name}, RSVP anda telah diterima`,
+    restoredAttending: 'Anda telah memaklumkan bahawa anda akan hadir. Kami tidak sabar untuk bertemu anda.',
+    restoredMixed: 'Inilah jawapan yang anda berikan.',
+    restoredDeclining: 'Anda telah memaklumkan bahawa anda tidak dapat hadir. Terima kasih kerana memberitahu kami.',
+    restoredNotYou: 'Bukan anda? Peranti ini pernah digunakan untuk RSVP terdahulu. Anda boleh menghantar RSVP anda sendiri di bawah.',
+    changeTitle: 'Perlu mengubah jawapan anda?',
+    changeBody: (name) => `Balas sahaja mesej jemputan kami${name ? `, atau hubungi ${name} di bawah,` : ''} dan kami akan mengemas kininya untuk anda. Mohon jangan hantar RSVP kedua kerana ia akan dikira dua kali.`,
+    changeMessage: (name) => `Assalamualaikum${name ? `, saya ${name}` : ''}. Saya ingin mengubah RSVP saya untuk majlis perkahwinan Aleem & Nurulain.`,
     stored: 'Pengesahan disimpan pada peranti ini untuk lawatan seterusnya. Ucapan peribadi anda tidak disimpan bersamanya.',
     storedWithName: 'Nama dan pengesahan anda disimpan pada peranti ini untuk lawatan seterusnya. Ucapan peribadi anda tidak disimpan bersamanya.',
     notStored: 'RSVP anda telah diterima, tetapi pelayar ini tidak dapat menyimpan pengesahan untuk lawatan seterusnya. Anda boleh menyimpan tangkap layar sebagai rekod.',
-    corrections: 'Untuk mengubah jawapan atau menyemak RSVP yang dihantar melalui peranti lain, sila balas mesej jemputan asal supaya kami dapat membantu.',
-    anotherGuest: 'Tetamu lain menggunakan peranti ini',
-    anotherGuestBody: 'Mulakan RSVP berasingan untuk tetamu lain. RSVP terdahulu kekal diterima; pengesahan tersimpannya pada peranti ini akan digantikan. Ini tidak mengubah jawapan terdahulu.',
-    startAnotherGuest: 'Mulakan RSVP tetamu lain',
+    anotherGuest: 'RSVP untuk orang lain',
+    anotherGuestBody: 'Ini memulakan RSVP baharu untuk orang atau keluarga lain. Jawapan di atas tidak berubah dan kekal bersama kami. Hanya salinan yang disimpan pada peranti ini akan digantikan.',
+    startAnotherGuest: 'Mulakan RSVP berasingan',
     cancel: 'Kekalkan pengesahan ini',
     unconfirmed: 'Kami tidak dapat mengesahkan sama ada RSVP anda telah diterima. Jawapan anda dikekalkan supaya selamat untuk dihantar semula. Untuk mengubahnya, sila balas mesej jemputan asal.',
     conflict: 'RSVP terdahulu telah diterima dengan jawapan yang berbeza. Sila balas mesej jemputan asal untuk menyemak atau mengubahnya. Penghantaran semula di sini boleh mewujudkan jawapan berasingan.',

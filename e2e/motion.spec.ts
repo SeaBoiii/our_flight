@@ -246,7 +246,7 @@ test('the bottom bar is a small pill that keeps comfortable touch targets and it
   await itinerary.evaluate(element => window.scrollTo({ top: element.getBoundingClientRect().top + window.scrollY + 200, behavior: 'instant' }));
   const dock = page.getByRole('navigation', { name: 'Quick actions', exact: true });
   await expect(dock).toHaveClass(/boarding-dock--visible/);
-  await expect(dock.locator('.dock-item')).toHaveText(['Itinerary', 'Directions', 'Check in']);
+  await expect(dock.locator('.dock-item')).toHaveText(['Itinerary', 'Directions', 'RSVP']);
   await expect(dock.getByRole('button', { name: 'Directions', exact: true })).toBeVisible();
   await expect.poll(async () => (await dock.boundingBox())!.height).toBeLessThanOrEqual(56);
   const box = (await dock.boundingBox())!;

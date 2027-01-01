@@ -39,6 +39,8 @@ import {
 import type { AccessCredential, Invitation, Locale } from './types';
 import { dockCopy } from './dockCopy';
 import { clockNow, weddingDay } from './weddingDay';
+import { departureStatus } from './departure';
+import { isUnopened, markOpened, markUnopened } from './unopenedInvitation';
 
 const InvitationExperience = lazy(() => import('./components/InvitationExperience'));
 
@@ -74,6 +76,8 @@ export default function App() {
   const [restoring, setRestoring] = useState(true);
   const [gateError, setGateError] = useState<GateError>(null);
   const [restoredInvitation, setRestoredInvitation] = useState(false);
+  // Checked in on an earlier visit, but the formal invitation is still unread.
+  const [resumedBoarding, setResumedBoarding] = useState(false);
   const [entryMode, setEntryMode] = useState<EntryMode | null>(null);
   const boardingHeadingRef = useRef<HTMLHeadingElement>(null);
   const checkInHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -154,10 +158,19 @@ export default function App() {
         }
         setCredential(saved.credential);
         setFingerprint(nextFingerprint);
-        setInvitation(invitationForAccess(invitationAccess));
-        setRestoredInvitation(true);
-        setEntryMode('fast-track');
-        rememberEntryHistory('fast-track');
+        const remembered = invitationForAccess(invitationAccess);
+        setInvitation(remembered);
+        // Until the invitation has been read once, keep opening on the boarding pass. Guests who
+        // replied, and everyone from the first event day on, need the itinerary straight away.
+        const now = clockNow();
+        const unread = isUnopened(nextFingerprint)
+          && !readRsvpReceipt(nextFingerprint, remembered.events.map((event) => event.id))
+          && !weddingDay(remembered.events, now)
+          && departureStatus(remembered.events, now).phase === 'countdown';
+        setResumedBoarding(unread);
+        setRestoredInvitation(!unread);
+        setEntryMode(unread ? null : 'fast-track');
+        rememberEntryHistory(unread ? 'boarding' : 'fast-track');
         if (saved.credential.kind === 'legacy-token') {
           setLegacyToken(null);
           removeInvitationFragment();
@@ -204,6 +217,7 @@ export default function App() {
       setRestoring(false);
       setGateError(null);
       setRestoredInvitation(false);
+      setResumedBoarding(false);
       setEntryMode(null);
       historyVisitRef.current = createUuid();
       historyPositionRef.current = 0;
@@ -216,6 +230,8 @@ export default function App() {
   const forgetInvitation = useCallback(() => {
     accessFlowVersionRef.current += 1;
     clearRememberedInvitation();
+    markOpened();
+    setResumedBoarding(false);
     setLegacyToken(null);
     setCredential(null);
     setFingerprint('');
@@ -270,10 +286,13 @@ export default function App() {
   }, [showingGate, reducedMotion]);
 
   // Boarding pass: decode the cached scenes and warm the cloud shader.
+  // A resumed guest skipped check-in, where the journey is normally downloaded.
   const showingBoarding = Boolean(invitation && !entryMode && !restoredInvitation);
   useEffect(() => {
-    if (showingBoarding && !lowData) prepareForBoarding();
-  }, [showingBoarding, lowData]);
+    if (!showingBoarding || lowData) return;
+    if (resumedBoarding) preloadForCheckIn();
+    prepareForBoarding();
+  }, [showingBoarding, resumedBoarding, lowData]);
 
   const boardInvitation = (mode: EntryMode | 'boarding') => {
     historyPositionRef.current += 1;
@@ -349,6 +368,7 @@ export default function App() {
       setFingerprint(nextFingerprint);
       setInvitation(invitationForAccess(invitationAccess));
       setRestoredInvitation(false);
+      setResumedBoarding(false);
       setEntryMode(null);
       setAccessInput('');
       saveRememberedInvitation({
@@ -358,6 +378,7 @@ export default function App() {
         cabinClass: invitationAccess.cabinClass,
         credential: nextCredential,
       });
+      markUnopened(nextFingerprint);
       rememberEntryHistory('boarding');
       if (nextCredential.kind === 'legacy-token') {
         setLegacyToken(null);
@@ -440,6 +461,11 @@ export default function App() {
           {restoredInvitation ? <div className="boarding-returning">
             <button className="button button-secondary boarding-fast-track" type="button" onClick={returnToEntry}>
               {experienceText.backToItinerary}
+            </button>
+          </div> : resumedBoarding ? <div className="boarding-returning">
+            {/* A second visit without having read the invitation: the pass leads, with a way past it. */}
+            <button className="button button-secondary boarding-fast-track" type="button" onClick={() => boardInvitation('fast-track')}>
+              {t.fastTrack}
             </button>
           </div> : null}
           {!lowData && music.status !== 'unavailable' ? (

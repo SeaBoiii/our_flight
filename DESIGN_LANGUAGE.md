@@ -64,7 +64,7 @@ All tokens live in [`src/design/tokens.css`](src/design/tokens.css).
 | 5 | Our story | Quote inks in word by word; the flight line draws itself; three postcards stack as you scroll. |
 | 6 | Itinerary | The cruise: the aircraft at blue hour above the heading, alive on good connections. Heading letters flip in like a departures board. Each day is a boarding pass on cotton paper that is laid down in 3D and tips with the scroll; its flight plan is a route that a small aircraft flies as the guest scrolls, lighting each stop. All words come from `src/programme.ts` and `src/invitationEvents.ts`. |
 | 7 | Getting here | A paper model of the airport (MRT → T3 → Crowne Plaza): the walk draws itself in gold, the three stops light in turn, a muted loop adds cloud shadows and a paper aeroplane, and tapping the model opens Google Maps. With **Get directions** and **Copy address**. |
-| 8 | RSVP | Large choice cards and a −/+ party-size stepper. Confirmation shows a **CONFIRMED** stamp and a short burst of paper planes and petals. |
+| 8 | RSVP | Large choice cards, then one-tap numbers 1 to 6; **7+** opens an exact count. Guests who attend get a **CONFIRMED** stamp and a short burst of paper planes and petals; guests who decline get a quiet **RECEIVED**. |
 | 9 | Arrival | Golden-hour sky with "Thank you for flying with us", device controls and the music credit. |
 
 ## Performance strategy: warm the plane during check-in

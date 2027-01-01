@@ -2,13 +2,13 @@
 
 /* ── Departures board ─────────────────────────────────────────────── */
 .departure-board { width: min(100%, 560px); margin: -6px auto 40px; padding: 16px 18px 20px; border: 1px solid #d9b47233; border-radius: 16px; color: var(--gold-soft); background: linear-gradient(180deg, #082a3a, #04121b 70%); box-shadow: inset 0 1px 0 #ffffff12, 0 30px 60px -30px #000c; }
-.departure-board-head { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #f8f3ea14; color: #ead3a2b3; font: 500 .625rem/1.4 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; }
+.departure-board-head { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #f8f3ea14; color: #ead3a2cc; font: 500 .75rem/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
 .departure-board-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 14px 0 12px; }
 .departure-board-label { color: var(--ivory); font: italic 400 clamp(1.25rem, 5.4vw, 1.6rem)/1.1 var(--font-display); }
 .departure-board-flight { color: var(--gold); font: 500 .75rem/1 var(--font-mono); letter-spacing: .16em; white-space: nowrap; }
 .departure-units { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px clamp(12px, 4vw, 22px); }
 .departure-units > span { display: grid; justify-items: start; gap: 8px; }
-.departure-units small { color: #ead3a299; font: 500 .625rem/1 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; }
+.departure-units small { color: #ead3a2cc; font: 500 .75rem/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
 .departure-flap .split-flap-cell { font-size: clamp(1.55rem, 8vw, 2.25rem); }
 .departure-status { display: grid; gap: 12px; }
 .departure-status .departure-flap .split-flap-cell { font-size: clamp(1rem, 5vw, 1.5rem); }
@@ -19,7 +19,7 @@
    Shortcuts are icons; only the one gold action carries its word. */
 .boarding-dock { position: fixed; bottom: max(10px, env(safe-area-inset-bottom)); left: 50%; z-index: 90; display: flex; align-items: center; gap: 2px; width: max-content; max-width: calc(100% - 24px); padding: 4px; border: 1px solid var(--glass-border); border-radius: 999px; background: var(--glass-fill); box-shadow: var(--glass-edge), 0 14px 30px -14px #04121bb3; -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); opacity: 0; transform: translate(-50%, calc(100% + 24px)); transition: transform 420ms var(--ease-out), opacity 240ms ease; }
 .boarding-dock--visible { opacity: 1; transform: translate(-50%, 0); }
-.dock-item { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 999px; color: var(--gold-soft); background: transparent; font: 500 .625rem/1 var(--font-mono); letter-spacing: .12em; text-align: center; text-decoration: none; text-transform: uppercase; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 160ms ease, transform 160ms var(--ease-out); }
+.dock-item { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 999px; color: var(--gold-soft); background: transparent; font: 500 .8125rem/1 var(--font-mono); letter-spacing: .06em; text-align: center; text-decoration: none; text-transform: uppercase; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 160ms ease, transform 160ms var(--ease-out); }
 /* The shortcut names stay for screen readers and tests; the icon speaks on screen. */
 .dock-item:not(.dock-item--primary) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .dock-item .dock-icon { width: 20px; height: 20px; }
@@ -28,6 +28,11 @@
 @media (hover: hover) { .dock-item:hover { background: #ffffff14; } }
 .dock-item--primary { margin-left: 4px; padding: 0 16px 0 13px; color: var(--ink); background: var(--gold-foil); background-size: 160% 100%; box-shadow: inset 0 1px 0 #fff8; }
 .dock-item--primary .dock-icon { width: 18px; height: 18px; }
+/* With larger text the word wraps inside the pill instead of running off the screen. */
+.dock-item--primary { flex: 0 1 auto; min-width: 0; line-height: 1.15; white-space: normal; }
+.dock-item--primary > span { min-width: 0; }
+/* The smallest phones keep the word and drop the picture. */
+@media (max-width: 359px) { .dock-item--primary { padding-inline: 14px; } .dock-item--primary .dock-icon { display: none; } }
 
 /* ── Directions / calendar sheet ──────────────────────────────────── */
 .dock-sheet { width: min(100%, 560px); max-width: 100%; max-height: 100dvh; margin: auto auto 0; padding: 0; border: 0; color: var(--ink); background: transparent; overflow: visible; }
@@ -57,12 +62,14 @@
 
 /* ── Wedding day: gate card, card badges, skip link ───────────────── */
 .today-panel { display: grid; gap: 14px; width: min(100%, 560px); margin: -20px auto 40px; padding: 22px 20px 22px; border-radius: 16px; color: var(--ink); background-color: var(--paper); background-image: var(--paper-texture); background-size: 512px; background-blend-mode: multiply; box-shadow: var(--shadow-lift); }
-.today-eyebrow { margin: 0; color: var(--gold-text); font: 500 .6875rem/1.4 var(--font-mono); letter-spacing: .16em; text-transform: uppercase; }
+.today-eyebrow { margin: 0; color: var(--gold-text); font: 500 .75rem/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
 .today-panel h3 { margin: 0; color: var(--navy); font: 400 clamp(1.9rem, 8vw, 2.4rem)/1.02 var(--font-display); letter-spacing: -.02em; }
 .today-note { margin: 0; color: var(--muted); line-height: 1.6; }
 .today-programme { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .today-programme li { display: grid; grid-template-columns: 5.5rem 3.4rem 1fr; align-items: baseline; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.today-programme-label { color: var(--muted); font: 500 .625rem/1.3 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; }
+.today-programme-label { color: var(--muted); font: 500 .75rem/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+/* On phones the title takes its own line, so a long one never breaks into a narrow column. */
+@media (max-width: 479px) { .today-programme li { grid-template-columns: auto 1fr; gap: 4px 12px; } .today-programme-title { grid-column: 1 / -1; } }
 .today-programme-time { color: var(--navy); font: 500 .9375rem/1 var(--font-mono); }
 .today-programme-title { font-weight: 600; line-height: 1.35; }
 .today-programme li.is-live .today-programme-label { color: var(--gold-text); }
@@ -74,7 +81,7 @@
 .today-panel--landed .button { width: 100%; justify-content: center; }
 
 .experience .itinerary-card--landed { opacity: .62; }
-.itinerary-status { position: absolute; z-index: 1; top: -11px; right: 18px; padding: 5px 9px; border-radius: 999px; color: var(--ink); background: var(--gold-foil); font: 500 .625rem/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; }
+.itinerary-status { position: absolute; z-index: 1; top: -11px; right: 18px; padding: 5px 9px; border-radius: 999px; color: var(--ink); background: var(--gold-foil); font: 500 .75rem/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
 .itinerary-card--landed .itinerary-status { color: var(--gold-soft); background: #04121b; box-shadow: inset 0 0 0 1px #d9b47255; }
 .experience .itinerary-card--today .itinerary-pass::before { box-shadow: 0 0 0 1.5px var(--gold), 0 0 26px -4px #d9b47299, 0 26px 44px -18px rgba(0,8,14,.8); }
 
@@ -93,7 +100,7 @@
 .family-contact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 14px 0; border-top: 1px solid var(--line); }
 .family-contact-who { display: grid; gap: 2px; min-width: 0; }
 .family-contact-who strong { color: var(--ink); font-size: 1rem; overflow-wrap: anywhere; }
-.family-contact-who span { color: var(--muted); font: 500 .6875rem/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+.family-contact-who span { color: var(--muted); font: 500 .75rem/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
 .family-contact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
 .family-contact-actions .button { max-width: 100%; white-space: normal; }
 .family-contact-whatsapp { gap: 8px; min-height: 44px; }

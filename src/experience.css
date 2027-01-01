@@ -7,7 +7,10 @@
   overflow-anchor: none;
 }
 .experience :focus-visible { outline-color: var(--gold-deep); outline-offset: 5px; }
-.experience .eyebrow { font-size: .6875rem; letter-spacing: .2em; }
+/* Headings and groups that receive focus from a script are places, not controls: no ring. */
+.experience :is(h1, h2, h3, [role='group'])[tabindex='-1']:focus-visible { outline: none; }
+.experience :is(#itinerary-passes, .error-summary, .rsvp-confirmation) { scroll-margin-top: var(--controls-clearance, 92px); }
+.experience .eyebrow { font-size: .75rem; letter-spacing: .14em; }
 .experience #rsvp, .experience #rsvp-title, .experience #itinerary-title, .experience input, .experience textarea { scroll-margin-top: var(--controls-clearance, 92px); scroll-margin-bottom: 24px; }
 .experience .section-heading { max-width: 780px; margin: 0 auto 36px; text-align: center; }
 .experience .section-heading h2 { margin: 0; font: 400 var(--step-1)/1.02 var(--font-display); letter-spacing: -.04em; overflow-wrap: anywhere; perspective: 600px; }
@@ -24,9 +27,10 @@
 .experience .experience-nav .language-toggle { font-size: .72rem; }
 .experience .experience-nav .language-toggle::after { background: var(--gold); }
 .experience .experience-back span { display: none; }
-.experience-nav-monogram { position: absolute; left: 50%; display: flex; gap: 3px; align-items: baseline; padding: 6px 14px; border-radius: 999px; color: var(--gold); font-family: var(--font-display); font-size: 1.4rem; text-shadow: 0 1px 10px #04121b55; transform: translateX(-50%); pointer-events: none !important; transition: background 300ms ease, color 300ms ease, box-shadow 300ms ease; }
+.experience-nav-monogram { position: absolute; left: 50%; display: flex; gap: 3px; align-items: baseline; padding: 6px 14px; border-radius: 999px; color: var(--gold); font-family: var(--font-display); font-size: 1.4rem; text-shadow: 0 1px 10px #04121b55; transform: translateX(-50%); pointer-events: none !important; transition: opacity 300ms ease, visibility 300ms; }
 .experience-nav-monogram > span { font-size: .7em; }
-.experience-nav--condensed .experience-nav-monogram { color: var(--gold-soft); background: var(--glass-fill); box-shadow: var(--glass-edge), 0 10px 26px -10px rgba(4,18,27,.55); text-shadow: none; -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
+/* The monogram greets the guest, then steps aside so it never sits on the words. */
+.experience-nav--condensed .experience-nav-monogram { opacity: 0; visibility: hidden; }
 .music-toggle-bars { display: flex; align-items: end; gap: 2.5px; height: 16px; }
 .music-toggle-bars > span { width: 3px; height: 5px; border-radius: 2px; background: currentColor; transition: height 300ms var(--ease-out); }
 .music-toggle--playing .music-toggle-bars > span { animation: music-bar 1.1s ease-in-out infinite; }
@@ -85,7 +89,7 @@
 .envelope-seal { position: absolute; z-index: 6; top: 45%; left: 50%; width: 26%; aspect-ratio: 1; margin-left: -13%; filter: drop-shadow(0 7px 9px rgba(10,34,48,.42)); }
 .envelope-seal img { width: 100%; height: 100%; }
 .envelope-seal-mark { position: absolute; inset: 25%; background: var(--gold-foil); -webkit-mask: url('/monogram-a-and-n-display.webp') center / contain no-repeat; mask: url('/monogram-a-and-n-display.webp') center / contain no-repeat; opacity: .94; filter: drop-shadow(0 1px 0 rgba(0,0,0,.45)); }
-.envelope-hint { position: absolute; bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px)); display: grid; justify-items: center; gap: 8px; margin: 0; color: var(--muted); font: 500 .625rem/1.4 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; }
+.envelope-hint { position: absolute; bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px)); display: grid; justify-items: center; gap: 8px; margin: 0; color: var(--muted); font: 500 .75rem/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
 .envelope-hint svg { width: 20px; height: 24px; fill: none; stroke: var(--gold-deep); stroke-width: 1.2; }
 
 /* ── The formal invitation card ───────────────────────────────────── */
@@ -99,8 +103,14 @@
 .experience .bismillah { margin: 0; color: var(--navy); font-family: var(--font-arabic); font-synthesis: none; font-weight: 400; font-size: clamp(1.6rem, 6vw, 2.3rem); line-height: 1.85; }
 .experience .salam { max-width: 40ch; margin: 12px auto 26px; color: var(--muted); font-size: .875rem; font-weight: 500; line-height: 1.7; letter-spacing: .02em; }
 .experience .formal-copy, .experience .blessing { max-width: 44ch; margin: 0 auto; color: var(--muted); font-size: clamp(1rem, 2.8vw, 1.0625rem); line-height: 1.85; }
-.experience .invitation-names-label { margin: 42px 0 14px; color: var(--gold-text); font: 500 .625rem/1.6 var(--font-mono); letter-spacing: .24em; text-transform: uppercase; }
-.experience .invitation-card h1 { margin: 0 auto 36px; color: var(--navy); font: 400 clamp(3.6rem, 16vw, 6.25rem)/.95 var(--font-display); letter-spacing: -.04em; perspective: 800px; }
+.invitation-hosts { display: grid; gap: 24px; margin: 30px auto; }
+.experience .invitation-hosts-role { margin: 0 0 6px; color: var(--gold-text); font: italic 400 1.0625rem/1.4 var(--font-display); }
+.experience .invitation-hosts-names { display: grid; margin: 0; color: var(--navy); font: 400 clamp(1.5rem, 6.4vw, 2rem)/1.2 var(--font-display); letter-spacing: -.01em; }
+.invitation-hosts-names i { color: var(--gold-deep); font-size: .72em; line-height: 1.25; }
+.invitation-when { display: grid; gap: 18px; margin: 0 auto 34px; padding: 26px 0; border-block: 1px solid #d9b47266; }
+.experience .invitation-when p { display: grid; gap: 4px; margin: 0; color: var(--navy); font: 400 1.5rem/1.25 var(--font-display); }
+.experience .invitation-when p > span { color: var(--muted); font: 400 1rem/1.55 var(--font-body); }
+.experience .invitation-card h1 { margin: 38px auto 34px; color: var(--navy); font: 400 clamp(3.6rem, 16vw, 6.25rem)/.95 var(--font-display); letter-spacing: -.04em; perspective: 800px; }
 .experience .invitation-card h1 span { display: block; margin: 8px 0; font-size: .5em; font-style: italic; line-height: .9; color: var(--gold-deep); }
 .experience .blessing::after { display: block; width: 48px; height: 1px; margin: 36px auto 0; background: var(--gold); content: ''; }
 .experience .personal-salutation { max-width: 44ch; margin: 0 auto 22px; color: var(--navy); font: italic 400 1.35rem/1.55 var(--font-display); overflow-wrap: anywhere; }
@@ -147,7 +157,9 @@
 /* The shadow sits behind the sheet, so tipping the pass never repaints it. */
 .itinerary-pass::before { position: absolute; z-index: -1; inset: 0; border-radius: 16px; box-shadow: 0 26px 44px -18px rgba(0,8,14,.8), 0 6px 14px -6px rgba(0,8,14,.5); content: ''; }
 .itinerary-pass-body, .itinerary-plan, .itinerary-stub { background: var(--paper-sheet); background-blend-mode: multiply, normal; }
-.experience .itinerary-flight { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 14px 20px 24px; overflow: hidden; border-radius: 16px 16px 0 0; color: #c3cfd6; background: var(--songket-border) repeat-x 0 100% / 24px 12px, linear-gradient(110deg, var(--navy-deep), var(--navy)); font: 500 .6875rem/1.5 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; }
+.experience .itinerary-flight { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 14px 20px 24px; overflow: hidden; border-radius: 16px 16px 0 0; color: #c3cfd6; background: var(--songket-border) repeat-x 0 100% / 24px 12px, linear-gradient(110deg, var(--navy-deep), var(--navy)); font: 500 .75rem/1.5 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+/* Until a pass is laid flat, its tilted plane reaches far down the page and would catch taps meant for what is below. */
+.itinerary-list--motion .itinerary-card:not(.is-settled) { pointer-events: none; }
 /* A glint crosses the band as the pass tips. */
 .experience .itinerary-flight::after { position: absolute; top: -30%; bottom: -30%; left: 0; width: 46%; background: linear-gradient(100deg, transparent, rgba(255,240,205,.34) 46%, rgba(255,255,255,.16) 56%, transparent); content: ''; opacity: 0; pointer-events: none; transform: translateX(calc(-120% + var(--pass-sheen, 0) * 380%)) skewX(-14deg); }
 .itinerary-list--motion .itinerary-flight::after { opacity: 1; }
@@ -166,7 +178,7 @@
 .experience .itinerary-event-heading { padding-top: 20px; border-top: 1px solid var(--line); }
 .experience .itinerary-event-heading h4 { margin: 0; color: var(--navy); font: 400 clamp(1.9rem, 7.4vw, 2.5rem)/1.12 var(--font-display); letter-spacing: -.02em; }
 .experience .itinerary-event-heading p { margin: 10px 0 0; color: var(--gold-text); font: 500 1rem/1.5 var(--font-mono); }
-.itinerary-plan-label { margin: 0 0 6px; color: var(--muted); font: 500 .625rem/1.6 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; }
+.itinerary-plan-label { margin: 0 0 6px; color: var(--muted); font: 500 .75rem/1.6 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
 /* The flight plan. --plan-progress runs 0 to 1 with the scroll; it rests at 1 without motion. */
 .event-programme-track { --plan-progress: 1; position: relative; }
 .event-programme-track::before { position: absolute; top: 22px; bottom: 22px; left: 5px; border-left: 1px dashed #b9a988; content: ''; }
@@ -181,14 +193,31 @@
 /* With motion, a stop is an open ring until the aircraft reaches it. */
 .itinerary-list--motion .event-programme li:not(.is-lit)::before { background: #fbf6ec; box-shadow: none; }
 .experience .programme-time { color: var(--gold-text); font: 500 .9375rem/1.5 var(--font-mono); }
-.experience .programme-time--placeholder { letter-spacing: .12em; }
+.programme-unconfirmed { display: block; margin-top: 2px; color: var(--muted); font-size: .9375rem; line-height: 1.5; }
 .experience .venue-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 0; }
 .experience .venue-fields > div:first-child { grid-column: 1 / -1; }
-.experience .venue-fields dt { margin-bottom: 4px; color: var(--muted); font: 500 .6875rem/1.6 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
+.experience .venue-fields dt { margin-bottom: 4px; color: var(--muted); font: 500 .75rem/1.6 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
 .experience .venue-fields dd { margin: 0; color: var(--ink); font-size: 1.0625rem; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
 .itinerary-barcode { width: 64px; height: 30px; margin-bottom: 4px; opacity: .6; background: repeating-linear-gradient(90deg, var(--navy) 0 1px, transparent 1px 3px, var(--navy) 3px 5px, transparent 5px 6px, var(--navy) 6px 7px, transparent 7px 10px); }
 .experience .itinerary-rsvp { display: flex; align-items: center; gap: 8px; width: fit-content; margin: 34px auto 0; color: var(--gold-soft); text-decoration-thickness: 1px; text-underline-offset: 7px; }
 .experience .itinerary-section :focus-visible { outline-color: var(--gold-soft); }
+
+/* ── Before you fly: attire, prayers, children ─────────────────────── */
+.guest-info { width: min(100%, 860px); margin: 44px auto 0; padding: 26px 22px 24px; border: 1px solid #d9b47233; border-radius: 16px; background: linear-gradient(180deg, #0a3344a6, #061d29a6); }
+.experience .guest-info h3 { margin: 0; color: var(--ivory); font: 400 clamp(1.9rem, 7.4vw, 2.5rem)/1.1 var(--font-display); letter-spacing: -.02em; }
+.experience .guest-info-intro { margin: 8px 0 0; color: #c3cfd6; font-size: 1rem; line-height: 1.6; }
+.guest-info dl { display: grid; gap: 0; margin: 18px 0 0; }
+.guest-info dl > div { padding: 18px 0; border-top: 1px solid #f8f3ea1f; }
+.guest-info dl > div:last-child { padding-bottom: 0; }
+.guest-info dt { display: flex; align-items: center; gap: 10px; color: var(--gold-soft); font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
+.guest-info-icon { width: 24px; height: 24px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.guest-info dd { margin: 8px 0 0; color: #e6ebec; font-size: 1rem; line-height: 1.65; }
+.guest-info-avoid { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; margin-top: 12px !important; padding: 12px 14px; border-radius: 10px; background: #04121b99; }
+.guest-info-avoid strong { grid-column: 1; color: var(--ivory); font-weight: 600; }
+.guest-info-avoid > span:not(.guest-info-swatches) { grid-column: 1; }
+.guest-info-swatches { display: flex; grid-row: 1 / span 2; grid-column: 2; }
+.guest-info-avoid > .guest-info-swatches:nth-child(2) { grid-row: 1; }
+.guest-info-swatches i { width: 24px; height: 24px; margin-left: -7px; border: 1.5px solid #ead3a2; border-radius: 50%; }
 
 /* ── Getting here ──────────────────────────────────────────────────── */
 .experience .travel-section { width: min(100% - 2 * var(--gutter), 1120px); margin: 0 auto; padding: clamp(80px, 12vw, 140px) 0 0; color: var(--ink); }
@@ -222,7 +251,7 @@
 .venue-map--motion .venue-map-stop--destination.is-reached { animation: venue-map-arrive 2.4s var(--ease-out) .2s infinite; }
 @keyframes venue-map-arrive { 0% { box-shadow: 0 3px 8px rgba(40,26,6,.35), 0 0 0 0 rgba(217,180,114,.65); } 70%, 100% { box-shadow: 0 3px 8px rgba(40,26,6,.35), 0 0 0 14px rgba(217,180,114,0); } }
 .experience .travel-section .venue-map-steps { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 0; padding: 12px 4px 10px; list-style: none; }
-.experience .travel-section .venue-map-step { display: flex; align-items: center; gap: 7px; padding: 0; color: var(--muted); font: 500 .625rem/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+.experience .travel-section .venue-map-step { display: flex; align-items: center; gap: 7px; padding: 0; color: var(--muted); font: 500 .75rem/1.4 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; }
 .experience .travel-section .venue-map-step::before { content: none; }
 .venue-map-step > span { display: grid; place-items: center; width: 18px; height: 18px; border: 1px solid var(--gold-deep); border-radius: 50%; color: var(--navy); font-size: .625rem; letter-spacing: 0; }
 .venue-map-step:last-child > span { color: var(--gold-soft); background: var(--navy); border-color: var(--navy); }
@@ -263,18 +292,43 @@
 .experience .attendance-card legend { margin-bottom: 8px; color: var(--ink); font-family: inherit; font-size: 1rem; font-weight: 500; line-height: 1.6; }
 .experience .attendance-card legend > span:first-child { margin-bottom: 6px; color: var(--gold-text); font: 500 .75rem/1.5 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
 .experience .attendance-card legend > span:nth-child(2) { margin-bottom: 12px; color: var(--navy); font: 400 2rem/1.1 var(--font-display); letter-spacing: -.02em; }
+.experience .rsvp-family-note { margin: 0 auto 26px; max-width: 44ch; color: var(--ink); font-size: 1.0625rem; line-height: 1.65; text-align: center; }
+.experience .rsvp-form .form-field > .field-help { margin: -6px 0 2px; }
+.experience .rsvp-form .error-summary ul { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; line-height: 1.55; list-style: none; }
+.experience .rsvp-form .error-summary li { position: relative; padding-left: 24px; }
+.experience .rsvp-form .error-summary li::before { position: absolute; left: 4px; content: '\2022'; }
+.experience .rsvp-form .error-summary .is-solved { color: #1f4a3b; }
+.experience .rsvp-form .error-summary .is-solved::before { left: 0; content: '\2713'; }
+.experience .rsvp-form .error-summary a { text-decoration-thickness: 1px; }
 .attendance-choices { display: grid; gap: 10px; margin-top: 12px; }
 .experience .radio-option { position: relative; min-height: 64px; gap: 14px; margin: 0; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 16px; background: #fffefb; font-size: 1.0625rem; font-weight: 500; line-height: 1.4; transition: border-color 200ms, background 200ms, transform 200ms var(--ease-out), box-shadow 200ms; }
 .experience .radio-option:active { transform: scale(.985); }
 .experience .radio-option:has(input:checked) { border-color: var(--navy); background: #f2ebdd; box-shadow: 0 0 0 1px var(--navy) inset, 0 10px 24px -16px #033a4e88; }
 .experience .radio-option input { width: 22px; height: 22px; accent-color: var(--navy); }
 .experience .radio-option:has(input:focus-visible) { outline: 3px solid var(--gold-deep); outline-offset: 3px; }
+.experience .party-question { margin: 0 0 14px; color: var(--ink); font-size: 1.0625rem; font-weight: 600; line-height: 1.5; }
+.party-picker { min-width: 0; }
+.party-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 470px; }
+.experience .party-chip { position: relative; display: block; margin: 0; cursor: pointer; }
+.experience .rsvp-form .party-chip input { position: absolute; z-index: 1; inset: 0; min-height: 0; padding: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.party-chip span { display: grid; min-height: 54px; place-items: center; border: 1px solid var(--line-strong); border-radius: 14px; color: var(--navy); background: #fffefb; font: 500 1.1875rem/1 var(--font-mono); transition: background 160ms, color 160ms, transform 160ms var(--ease-out); }
+.party-chip:active span { transform: scale(.95); }
+.party-chip input:checked + span { border-color: var(--navy); color: var(--ivory); background: var(--navy); }
+.party-chip input:focus-visible + span { outline: 3px solid var(--gold-deep); outline-offset: 3px; }
+.party-picker[aria-invalid='true'] .party-chip span { border-color: #a4433f; }
+.party-exact { display: grid; gap: 10px; margin-top: 18px; }
+.experience .party-exact > label { color: var(--ink); font-size: 1rem; font-weight: 500; }
+.experience .party-check { display: flex; align-items: center; gap: 12px; min-height: 54px; margin: 16px 0 0; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 14px; color: var(--ink); background: #fff6e2; font-size: 1.0625rem; font-weight: 500; line-height: 1.4; }
+.experience .rsvp-form .party-check input { width: 24px; min-height: 24px; height: 24px; flex: 0 0 auto; margin: 0; padding: 0; accent-color: var(--navy); }
+.experience .rsvp-clear { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 26px; padding-top: 18px; border-top: 1px dashed var(--line-strong); }
+.experience .rsvp-clear p { flex: 1 1 100%; margin: 0; color: var(--ink); font-size: 1rem; line-height: 1.5; }
+.experience .rsvp-clear .button-text { font-size: .9375rem; }
 .party-stepper { display: grid; grid-template-columns: 54px minmax(0, 96px) 54px; gap: 8px; align-items: center; }
 .party-stepper button { display: grid; width: 54px; height: 54px; place-items: center; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--navy); background: #fffefb; font-size: 1.25rem; line-height: 1; transition: background 160ms, transform 160ms var(--ease-out); }
 .party-stepper button:active:not(:disabled) { transform: scale(.94); background: var(--sand); }
 .experience .party-stepper input { max-width: none; text-align: center; font: 500 1.25rem/1 var(--font-mono) !important; -moz-appearance: textfield; appearance: textfield; }
 .party-stepper input::-webkit-outer-spin-button, .party-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.experience .form-field--party { margin: 18px 0 0; }
+.experience .form-field--party { grid-template-columns: minmax(0, 1fr); margin: 22px 0 0; }
 .experience .rsvp-section .field-help, .experience .rsvp-section .form-note { color: var(--muted); font-size: .9375rem; line-height: 1.7; }
 .experience .character-count { color: var(--muted); font-size: .8125rem; }
 .experience .form-actions { margin-top: 6px; }
@@ -300,9 +354,21 @@
 
 /* Personal return visits open directly at the itinerary. */
 .experience--fast-track .itinerary-section { min-height: 100svh; padding-top: max(100px, calc(var(--controls-clearance, 76px) + 24px)); }
-.returning-welcome { max-width: 760px; margin: 0 auto 44px; text-align: center; overflow-wrap: anywhere; }
+.returning-welcome { max-width: 760px; margin: 0 auto 20px; text-align: center; overflow-wrap: anywhere; }
 .returning-welcome .returning-greeting { margin: 0; color: #fff9ee; font: 400 clamp(2rem, 7vw, 2.9rem)/1.15 var(--font-display); }
-.returning-welcome > p + p { color: #c3cfd6; font-size: 1rem; line-height: 1.7; }
+/* What a returning guest came back for: day, time, place and their own answer. */
+.returning-summary { width: min(100%, 560px); margin: 22px auto 6px; padding: 4px 20px 18px; border-radius: 16px; color: var(--ink); background: var(--paper-texture) 0 0 / 256px 256px, #fbf6ec; background-blend-mode: multiply, normal; box-shadow: var(--shadow-lift); text-align: left; overflow-wrap: break-word; }
+.returning-summary ul { margin: 0; padding: 0; list-style: none; }
+.returning-summary li { padding: 16px 0 14px; border-bottom: 1px dashed #c6bca7; }
+.experience .returning-summary p { margin: 0; line-height: 1.5; }
+.experience .returning-summary-date { color: var(--navy); font: 400 1.5rem/1.2 var(--font-display); letter-spacing: -.01em; }
+.experience .returning-summary-event { margin-top: 5px !important; color: var(--ink); font-size: 1rem; }
+.returning-summary-event span { color: var(--gold-text); font: 500 1rem/1.5 var(--font-mono); white-space: nowrap; }
+.experience .returning-summary-answer { display: inline-flex; margin-top: 10px !important; padding: 5px 12px; border-radius: 999px; color: #5b4a22; background: #f3e3bd; font-size: .9375rem; font-weight: 600; }
+.experience .returning-summary-answer--yes { color: #1f4a3b; background: #dfeadf; }
+.experience .returning-summary-answer--no { color: var(--muted); background: #ebe4d6; }
+.experience .returning-summary-place { padding-top: 14px; color: var(--muted); font-size: 1rem; }
+.experience--fast-track .itinerary-cruise { height: clamp(150px, 42vw, 300px); }
 .experience .invitation-replay { max-width: 100%; padding: 12px 8px; color: var(--gold-soft); }
 .journey-recovery { padding: calc(var(--controls-clearance, 76px) + 32px) 24px 48px; max-width: 700px; margin: auto; }
 .journey-recovery h2 { font: 400 2.5rem/1.1 var(--font-display); }
@@ -311,8 +377,8 @@
 @keyframes music-bar { 0%, 100% { height: 4px; } 50% { height: 15px; } }
 
 @media (min-width: 640px) {
-  .experience .rsvp-form .form-actions { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
   .attendance-choices { grid-template-columns: 1fr 1fr; }
+  .party-chips { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .travel-actions { grid-template-columns: auto auto; justify-content: start; }
 }
 @media (min-width: 800px) {

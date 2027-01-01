@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import {
+import { reopenAfterReading,
   cardTextDoesNotClipOrOverlap, comfortableTargets, fastTrack, fillRsvp, fitsPhone, mockRsvpBridge,
   journeyCueFitsFirstScreen, noHorizontalOverflow, programmeDoesNotOverlap,
   openJourney, returnToInvitation, showBoarding, snapshot, ticketInstructionPrecedesTickets, unlock,
@@ -54,6 +54,27 @@ test('first bride unlock preserves boarding scan and cinematic content order', a
   await journeyCueFitsFirstScreen(page);
 });
 
+test('a guest interrupted after the code still gets the invitation next time, then the itinerary once it is read', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await unlock(page, testCodes.BRIDE_FIRST);
+  await page.reload();
+  await expect(page.locator('#boarding-title')).toBeFocused();
+  await expect(page.locator('#boarding-title')).toHaveCSS('outline-style', 'none');
+  await expect(page.getByRole('button', { name: 'Fast Track to Your Itinerary', exact: true })).toBeVisible();
+  await noHorizontalOverflow(page);
+  await page.getByRole('button', { name: 'Tap ticket to scan and board', exact: true }).click();
+  await expect(page.locator('.static-journey')).toBeVisible();
+  // Leaving before the card is reached does not count as having read it.
+  await page.reload();
+  await expect(page.locator('#boarding-title')).toBeFocused();
+  await page.getByRole('button', { name: 'Tap ticket to scan and board', exact: true }).click();
+  await page.locator('.invitation-card h1').evaluate((element) => element.scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('our-flight:unopened'))).toBeNull();
+  await page.reload();
+  await expect(page.locator('#itinerary-title')).toBeFocused();
+  await expect(page.locator('.returning-greeting')).toHaveText('Welcome back.');
+});
+
 test('reopened groom invitation opens the itinerary directly and preserves replay and browser history', async ({ page, context }) => {
   // First check-in deliberately hard-loads the journey; count only what the
   // remembered (reopened) visit requests.
@@ -62,7 +83,7 @@ test('reopened groom invitation opens the itinerary directly and preserves repla
   page.on('request', (request) => {
     if (/\/flight\/(?:runway|cabin|sky|aircraft|clouds)|\/components\/Journey\.tsx|\/cloudRenderer\.ts/.test(request.url())) journeyRequests.push(request.url());
   });
-  await page.reload();
+  await reopenAfterReading(page);
   await expect(page.locator('#itinerary-title')).toBeFocused();
   await expect(page.locator('.returning-welcome')).toContainText('Welcome back');
   await expect(page.getByLabel('Invitation code', { exact: true })).toHaveCount(0);
@@ -74,7 +95,9 @@ test('reopened groom invitation opens the itinerary directly and preserves repla
   expect(persisted.version).toBe(4);
   expect(persisted).not.toHaveProperty('expiresAt');
   await expect(page.locator('#itinerary-title')).toBeFocused();
-  await expect(page.locator('#itinerary-title')).toBeInViewport();
+  // The first screen answers the question guests return with: which day, what time, and did I reply?
+  await expect(page.locator('.returning-summary time').first()).toBeInViewport();
+  await expect(page.locator('.returning-summary-answer').first()).toBeInViewport();
   await expect(page.locator('.journey, .static-journey, video, canvas')).toHaveCount(0);
   await expect(page.locator('.itinerary-card')).toHaveCount(2);
   await expect(page.locator('.itinerary-section')).toContainText('AN2108');
@@ -85,6 +108,7 @@ test('reopened groom invitation opens the itinerary directly and preserves repla
   await noHorizontalOverflow(page);
   await snapshot(page.locator('.itinerary-section'), 'returning-itinerary.png');
   await programmeDoesNotOverlap(page);
+  // The clock is frozen here, so the passes stay mid-settle: they must not catch taps meant for the page below.
   await page.locator('.travel-section summary').click();
   await expect(page.locator('.travel-details')).toContainText('MRT');
   expect(journeyRequests).toEqual([]);
@@ -187,7 +211,7 @@ for (const duplicate of [false, true]) {
     await expect(page.locator('.error-summary')).toBeFocused();
     expect(submissions).toHaveLength(0);
     await fillRsvp(page, ['attending']);
-    await comfortableTargets(page.locator('.radio-option, .form-actions button, #party-size-0'));
+    await comfortableTargets(page.locator('.radio-option, .form-actions button, .party-chip'));
     await noHorizontalOverflow(page);
     if (!duplicate) await snapshot(page.locator('#rsvp'), 'rsvp-form.png');
     await page.getByRole('button', { name: 'Send RSVP', exact: true }).click();
@@ -289,8 +313,8 @@ test('Malay with 125 percent text fits tickets, details, itinerary and RSVP', as
   expect(navBox!.y).toBeGreaterThanOrEqual(0);
   await comfortableTargets(nav.locator('button'));
   await page.locator('#attendance-0-yes').check();
-  await page.locator('#party-size-0').fill('3');
-  await comfortableTargets(page.locator('.radio-option, #party-size-0, .form-actions button'));
+  await page.locator('#party-0-3').check();
+  await comfortableTargets(page.locator('.radio-option, .party-chip, .form-actions button'));
   await page.getByRole('button', { name: 'English (EN)', exact: true }).click();
   await expect(page.locator('#rsvp h2')).toHaveText('Confirm your attendance');
 });

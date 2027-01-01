@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { ApiFailure, submitRsvp } from '../api';
 import { createUuid } from '../browser';
+import { focusInView } from '../focusInView';
 import { copy } from '../copy';
-import { designCopy } from '../designCopy';
 import { clearDraft, clearRsvpReceipt, readRsvpDraftState, readRsvpReceiptState, saveDraft, saveRsvpReceipt, type SavedRsvpDraft, type SavedRsvpReceipt } from '../storage';
+import { isLargeParty, partyTarget } from '../party';
 import { rsvpExperienceCopy } from '../rsvpExperienceCopy';
 import type { AccessCredential, Invitation, Locale, RsvpDraft } from '../types';
 import { localized } from '../types';
-import { MinusIcon, PlusIcon } from './Icons';
+import { PartyPicker } from './PartyPicker';
 import { RsvpConfirmation } from './RsvpConfirmation';
 
 type RsvpFormProps = {
@@ -18,9 +19,9 @@ type RsvpFormProps = {
   onReceiptChange?: (receipt: SavedRsvpReceipt | null) => void;
 };
 
-type ErrorMessage = 'nameError' | 'messageError' | 'attendanceError' | 'partyError';
+type ErrorMessage = 'nameError' | 'messageError' | 'attendanceError' | 'partyError' | 'partyNumberError' | 'partyCheckError';
 type Errors = Record<string, ErrorMessage>;
-type SubmitState = 'idle' | 'sending' | 'success' | 'duplicate' | 'failed' | 'unconfirmed' | 'conflict' | 'closed' | 'preview' | 'unavailable';
+type SubmitState = 'idle' | 'sending' | 'offline' | 'success' | 'duplicate' | 'failed' | 'unconfirmed' | 'conflict' | 'closed' | 'preview' | 'unavailable';
 
 type Confirmation = {
   receipt: SavedRsvpReceipt;
@@ -63,12 +64,14 @@ export function RsvpForm({
 }: RsvpFormProps) {
   const t = copy[locale];
   const experience = rsvpExperienceCopy[locale];
-  const design = designCopy[locale];
   const [{ draft, draftSaved }, setDraftState] = useState<{ draft: SavedRsvpDraft; draftSaved: boolean | null }>(() => {
     const saved = readRsvpDraftState(fingerprint);
     return { draft: freshDraft(invitation, saved?.draft ?? null), draftSaved: saved?.persisted ?? null };
   });
   const [errors, setErrors] = useState<Errors>({});
+  // The list at the top is fixed at Send and ticks items off. Removing lines as they are
+  // fixed would pull the page up under the guest's finger, so a second tap could hit "No".
+  const [checklist, setChecklist] = useState<Errors>({});
   const [submitState, setSubmitState] = useState<SubmitState>(draft.submissionState ?? 'idle');
   const [confirmedResponse, setConfirmedResponse] = useState<Confirmation | null>(() => {
     const saved = readRsvpReceiptState(fingerprint, invitation.events.map((event) => event.id));
@@ -81,6 +84,10 @@ export function RsvpForm({
     } : null;
   });
   const [startingAnotherGuest, setStartingAnotherGuest] = useState(false);
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const [slowSending, setSlowSending] = useState(false);
+  // Large numbers are confirmed per value, so changing the number asks again.
+  const [confirmedParties, setConfirmedParties] = useState<Record<string, string>>({});
   const sendingRef = useRef(false);
   const submissionRef = useRef<AbortController | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
@@ -92,6 +99,13 @@ export function RsvpForm({
 
   useEffect(() => () => submissionRef.current?.abort(), []);
   useEffect(() => { onReceiptChange?.(confirmedResponse?.receipt ?? null); }, [confirmedResponse, onReceiptChange]);
+
+  // On a weak signal, say so after a few seconds instead of leaving the guest guessing.
+  useEffect(() => {
+    if (submitState !== 'sending') return undefined;
+    const timer = window.setTimeout(() => setSlowSending(true), 6_000);
+    return () => window.clearTimeout(timer);
+  }, [submitState]);
 
   const updateDraft = (next: SavedRsvpDraft) => {
     if (formDisabled) return;
@@ -119,7 +133,7 @@ export function RsvpForm({
       }),
     });
     const index = invitation.events.findIndex((event) => event.id === eventId);
-    clearErrors(...(field === 'attendance' ? [`attendance-${index}`, `party-${index}`] : [`party-${index}`]));
+    clearErrors(...(field === 'attendance' ? [`attendance-${index}`] : []), `party-${index}`, `party-check-${index}`);
   };
 
   const validate = (): Errors => {
@@ -131,7 +145,11 @@ export function RsvpForm({
       if (answer.attendance === 'attending') {
         const partySize = Number(answer.partySize);
         if (!/^\d+$/.test(answer.partySize) || !Number.isSafeInteger(partySize) || partySize < 1) {
-          next[`party-${index}`] = 'partyError';
+          next[`party-${index}`] = answer.partySize === '' ? 'partyError' : 'partyNumberError';
+        // A pending response already passed this check when it was first sent, and its
+        // form is locked, so asking again would leave no way to finish.
+        } else if (!pendingResponse && isLargeParty(answer.partySize) && confirmedParties[answer.eventId] !== answer.partySize) {
+          next[`party-check-${index}`] = 'partyCheckError';
         }
       }
     });
@@ -143,8 +161,16 @@ export function RsvpForm({
     if (submitDisabled || sendingRef.current || confirmedResponse) return;
     const nextErrors = validate();
     setErrors(nextErrors);
+    setChecklist(nextErrors);
+    setConfirmingClear(false);
     if (Object.keys(nextErrors).length) {
-      window.requestAnimationFrame(() => summaryRef.current?.focus());
+      window.requestAnimationFrame(() => focusInView(summaryRef.current));
+      return;
+    }
+
+    // Nothing can leave a phone that knows it is offline: say so at once and keep the form open.
+    if (navigator.onLine === false) {
+      setSubmitState('offline');
       return;
     }
 
@@ -162,6 +188,7 @@ export function RsvpForm({
     sendingRef.current = true;
     const controller = new AbortController();
     submissionRef.current = controller;
+    setSlowSending(false);
     setSubmitState('sending');
     try {
       const result = await submitRsvp(accessCredential, submissionLocale, submittedResponse, controller.signal);
@@ -194,7 +221,8 @@ export function RsvpForm({
         if (Object.keys(serverErrors).length && !draft.submissionState) {
           handledValidation = true;
           setErrors(serverErrors);
-          window.requestAnimationFrame(() => summaryRef.current?.focus());
+          setChecklist(serverErrors);
+          window.requestAnimationFrame(() => focusInView(summaryRef.current));
         }
       }
       let nextState: SubmitState;
@@ -227,11 +255,29 @@ export function RsvpForm({
     }
   };
 
+  // When 7+ is open but empty, its message leads to the box rather than to the first number.
+  const focusOpenCount = (event: MouseEvent<HTMLAnchorElement>, field: string) => {
+    const box = field.startsWith('party-') ? document.getElementById(`party-size-${field.slice('party-'.length)}`) : null;
+    if (!box) return;
+    event.preventDefault();
+    box.focus();
+  };
+
+  // Each step of clearing replaces the button that was pressed, so hand focus on.
+  const askToClear = (asking: boolean) => {
+    setConfirmingClear(asking);
+    window.requestAnimationFrame(() => document.getElementById(asking ? 'rsvp-clear-keep' : 'rsvp-clear')?.focus({ preventScroll: true }));
+  };
+
   const handleClear = () => {
     if (pendingResponse || submitState === 'sending') return;
     clearDraft(fingerprint);
     setDraftState({ draft: freshDraft(invitation, null), draftSaved: null });
     setErrors({});
+    setChecklist({});
+    setConfirmingClear(false);
+    setConfirmedParties({});
+    window.requestAnimationFrame(() => focusInView(document.getElementById('invitee-name')));
     setSubmitState((current) => current === 'closed' || current === 'preview' ? current : 'idle');
   };
 
@@ -240,10 +286,13 @@ export function RsvpForm({
     clearDraft(fingerprint);
     setConfirmedResponse(null);
     setStartingAnotherGuest(false);
+    setConfirmedParties({});
+    setChecklist({});
+    setConfirmingClear(false);
     setDraftState({ draft: freshDraft(invitation, null), draftSaved: null });
     setErrors({});
     setSubmitState('idle');
-    window.requestAnimationFrame(() => document.getElementById('invitee-name')?.focus());
+    window.requestAnimationFrame(() => focusInView(document.getElementById('invitee-name')));
   };
 
   const statusMessage = submitState === 'success'
@@ -252,7 +301,9 @@ export function RsvpForm({
       ? t.duplicate
       : submitState === 'failed'
         ? t.failed
-        : submitState === 'unconfirmed'
+        : submitState === 'offline'
+          ? pendingResponse ? t.offlinePending : t.offline
+          : submitState === 'unconfirmed'
           ? experience.unconfirmed
           : submitState === 'conflict'
             ? experience.conflict
@@ -264,9 +315,20 @@ export function RsvpForm({
     if (field === 'inviteeName') return 'invitee-name';
     if (field === 'message') return 'guest-message';
     if (field.startsWith('attendance-')) return `${field}-yes`;
-    if (field.startsWith('party-')) return `party-size-${field.slice('party-'.length)}`;
+    if (field.startsWith('party-check-')) return field;
+    if (field.startsWith('party-')) {
+      const index = Number(field.slice('party-'.length));
+      return partyTarget(index, draft.responses[index]?.partySize ?? '');
+    }
     return 'rsvp-title';
   };
+
+  // With two days on the form, each message says which day it is about.
+  const errorDay = (field: string): string => {
+    const inviteEvent = invitation.events.length > 1 ? invitation.events[Number(field.slice(field.lastIndexOf('-') + 1))] : undefined;
+    return inviteEvent ? `${localized(inviteEvent.dateLabel, locale)}: ` : '';
+  };
+  const hasAnswers = Boolean(draft.inviteeName || draft.message || draft.responses.some((answer) => answer.attendance));
 
   if (confirmedResponse) {
     return (
@@ -284,7 +346,6 @@ export function RsvpForm({
             <button ref={anotherGuestRef} className="button button-text" type="button" onClick={() => setStartingAnotherGuest(!startingAnotherGuest)} aria-expanded={startingAnotherGuest} aria-controls="another-guest-details">{experience.anotherGuest}</button>
               <div id="another-guest-details" role="group" aria-label={experience.anotherGuest} hidden={!startingAnotherGuest}>
                 <p>{experience.anotherGuestBody}</p>
-                <p>{experience.corrections}</p>
                 <div className="form-actions">
                   <button className="button button-secondary" type="button" onClick={handleAnotherGuest}>{experience.startAnotherGuest}</button>
                   <button className="button button-text" type="button" onClick={() => { setStartingAnotherGuest(false); anotherGuestRef.current?.focus(); }}>{experience.cancel}</button>
@@ -302,6 +363,7 @@ export function RsvpForm({
         <h2 id="rsvp-title" tabIndex={-1}>{t.rsvpTitle}</h2>
         <p>{localized(invitation.rsvpDeadline, locale)}</p>
       </div>
+      {invitation.rsvpStatus !== 'closed' ? <p className="rsvp-family-note">{t.onePerFamily}</p> : null}
 
       {invitation.rsvpStatus === 'preview' ? (
         <div className="status-callout status-callout--preview" role="status">
@@ -317,12 +379,14 @@ export function RsvpForm({
       ) : null}
 
       <form className="rsvp-form" onSubmit={handleSubmit} noValidate>
-        {Object.keys(errors).length ? (
+        {Object.keys(checklist).length ? (
           <div ref={summaryRef} className="error-summary" role="alert" tabIndex={-1}>
             <strong>{t.review}</strong>
             <ul>
-              {Object.entries(errors).map(([field, message]) => (
-                <li key={field}><a href={`#${errorTarget(field)}`}>{t[message]}</a></li>
+              {Object.entries(checklist).map(([field, message]) => errors[field] ? (
+                <li key={field}><a href={`#${errorTarget(field)}`} onClick={(event) => focusOpenCount(event, field)}>{errorDay(field)}{t[errors[field]]}</a></li>
+              ) : (
+                <li key={field} className="is-solved"><span className="visually-hidden">{t.solved} </span>{errorDay(field)}{t[message]}</li>
               ))}
             </ul>
           </div>
@@ -331,6 +395,7 @@ export function RsvpForm({
         <fieldset disabled={formDisabled}>
           <div className="form-field">
             <label htmlFor="invitee-name">{t.name}</label>
+            <span id="invitee-name-help" className="field-help">{t.nameHelp}</span>
             <input
               id="invitee-name"
               name="inviteeName"
@@ -338,7 +403,7 @@ export function RsvpForm({
               maxLength={100}
               autoComplete="name"
               aria-invalid={Boolean(errors.inviteeName)}
-              aria-describedby={errors.inviteeName ? 'invitee-name-error' : undefined}
+              aria-describedby={`invitee-name-help${errors.inviteeName ? ' invitee-name-error' : ''}`}
               onChange={(event) => {
                 updateDraft({ ...draft, inviteeName: event.target.value });
                 clearErrors('inviteeName');
@@ -351,6 +416,7 @@ export function RsvpForm({
             const answer = draft.responses[index];
             const attendanceError = errors[`attendance-${index}`];
             const partyError = errors[`party-${index}`];
+            const partyCheckError = errors[`party-check-${index}`];
             return (
               <fieldset className="attendance-card" key={inviteEvent.id}>
                 <legend>
@@ -390,32 +456,23 @@ export function RsvpForm({
                 {attendanceError ? <span id={`attendance-error-${index}`} className="field-error">{t[attendanceError]}</span> : null}
                 {answer?.attendance === 'attending' ? (
                   <div className="form-field form-field--party">
-                    <label htmlFor={`party-size-${index}`}>{t.partySize}</label>
-                    <div className="party-stepper">
-                      <button
-                        type="button"
-                        aria-label={design.decreaseParty}
-                        disabled={!/^\d+$/.test(answer.partySize) || Number(answer.partySize) <= 1}
-                        onClick={() => updateAnswer(inviteEvent.id, 'partySize', String(Math.max(1, Number(answer.partySize) - 1)))}
-                      ><MinusIcon /></button>
-                      <input
-                        id={`party-size-${index}`}
-                        type="number"
-                        inputMode="numeric"
-                        min="1"
-                        step="1"
-                        value={answer.partySize}
-                        aria-invalid={Boolean(partyError)}
-                        aria-describedby={partyError ? `party-error-${index}` : undefined}
-                        onChange={(event) => updateAnswer(inviteEvent.id, 'partySize', event.target.value)}
-                      />
-                      <button
-                        type="button"
-                        aria-label={design.increaseParty}
-                        onClick={() => updateAnswer(inviteEvent.id, 'partySize', String(/^\d+$/.test(answer.partySize) ? Number(answer.partySize) + 1 : 1))}
-                      ><PlusIcon /></button>
-                    </div>
+                    <PartyPicker
+                      index={index}
+                      locale={locale}
+                      value={answer.partySize}
+                      confirmed={pendingResponse || confirmedParties[inviteEvent.id] === answer.partySize}
+                      invalid={Boolean(partyError)}
+                      errorId={partyError ? `party-error-${index}` : undefined}
+                      checkInvalid={Boolean(partyCheckError)}
+                      checkErrorId={partyCheckError ? `party-check-error-${index}` : undefined}
+                      onChange={(value) => updateAnswer(inviteEvent.id, 'partySize', value)}
+                      onConfirm={(confirmed) => {
+                        setConfirmedParties((current) => ({ ...current, [inviteEvent.id]: confirmed ? answer.partySize : '' }));
+                        clearErrors(`party-check-${index}`);
+                      }}
+                    />
                     {partyError ? <span id={`party-error-${index}`} className="field-error">{t[partyError]}</span> : null}
+                    {partyCheckError ? <span id={`party-check-error-${index}`} className="field-error">{t[partyCheckError]}</span> : null}
                   </div>
                 ) : null}
               </fieldset>
@@ -442,6 +499,7 @@ export function RsvpForm({
           </div>
         </fieldset>
 
+        <p className="visually-hidden" role="status">{submitState === 'sending' ? slowSending ? t.stillSending : t.sending : ''}</p>
         {statusMessage ? (
           <div className={`submission-status submission-status--${submitState}`} role="status" aria-live="polite">
             {statusMessage}
@@ -450,16 +508,23 @@ export function RsvpForm({
 
         <div className="form-actions">
           <button className="button button-primary" type="submit" disabled={submitDisabled}>
-            {submitState === 'sending' ? t.sending : t.send}
-          </button>
-          <button className="button button-text" type="button" onClick={handleClear} disabled={submitState === 'sending' || pendingResponse}>
-            {t.clear}
+            {submitState === 'sending' ? slowSending ? t.stillSending : t.sending : t.send}
           </button>
         </div>
         {draftSaved !== null ? <p className="form-note" role={draftSaved ? undefined : 'status'}>{pendingResponse
           ? draftSaved ? experience.pendingSaved : experience.pendingNotSaved
           : draftSaved ? t.saved : t.draftNotSaved}</p> : null}
         <p className="form-note">{t.privacy}</p>
+        {/* Well away from Send, and it asks first: one slip should not empty the form. */}
+        {hasAnswers && !pendingResponse && submitState !== 'sending' ? (
+          <div className="rsvp-clear" role="group" aria-label={t.clear}>
+            {confirmingClear ? <>
+              <p>{t.clearConfirm}</p>
+              <button className="button button-secondary" type="button" onClick={handleClear}>{t.clearYes}</button>
+              <button className="button button-text" type="button" id="rsvp-clear-keep" onClick={() => askToClear(false)}>{t.clearNo}</button>
+            </> : <button className="button button-text" type="button" id="rsvp-clear" onClick={() => askToClear(true)}>{t.clear}</button>}
+          </div>
+        ) : null}
       </form>
     </section>
   );

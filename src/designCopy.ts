@@ -29,7 +29,10 @@ export const designCopy = {
     increaseParty: 'Increase number attending',
     arrivalTitle: 'Thank you for flying with us.',
     arrivalBody: 'We can’t wait to celebrate with you.',
+    arrivalTitleDeclined: 'We’ll miss you on this flight.',
+    arrivalBodyDeclined: 'Please keep us in your doa.',
     confirmedStamp: 'CONFIRMED',
+    receivedStamp: 'RECEIVED',
   },
   ms: {
     boardFlight: 'Penerbangan',
@@ -57,6 +60,9 @@ export const designCopy = {
     increaseParty: 'Tambah bilangan hadir',
     arrivalTitle: 'Terima kasih kerana terbang bersama kami.',
     arrivalBody: 'Kami tidak sabar untuk meraikannya bersama anda.',
+    arrivalTitleDeclined: 'Kami akan merindui anda.',
+    arrivalBodyDeclined: 'Mohon doakan kami dari jauh.',
     confirmedStamp: 'DISAHKAN',
+    receivedStamp: 'DITERIMA',
   },
 } satisfies Record<Locale, Record<string, string | string[]>>;

@@ -247,11 +247,11 @@ export function Journey({ invitation, locale, reducedMotion, guestName }: Journe
       const cabin = lines('.flight-caption--cabin .flight-caption-text');
       const arrival = lines('.journey-reveal p');
       captions
-        .fromTo(takeoff, { yPercent: 110 }, { yPercent: 0, stagger: 0.012 }, 0.19)
+        .fromTo(takeoff, { yPercent: 140 }, { yPercent: 0, stagger: 0.012 }, 0.19)
         .to(takeoff, { yPercent: -110, ease: 'power2.in', stagger: 0.01 }, 0.335)
-        .fromTo(cabin, { yPercent: 110 }, { yPercent: 0, stagger: 0.012 }, 0.44)
+        .fromTo(cabin, { yPercent: 140 }, { yPercent: 0, stagger: 0.012 }, 0.44)
         .to(cabin, { yPercent: -110, ease: 'power2.in', stagger: 0.01 }, 0.548)
-        .fromTo(arrival, { yPercent: 110 }, { yPercent: 0, stagger: 0.015, duration: 0.05 }, 0.88)
+        .fromTo(arrival, { yPercent: 140 }, { yPercent: 0, stagger: 0.015, duration: 0.05 }, 0.88)
         .set({}, {}, 1);
     }, section);
 

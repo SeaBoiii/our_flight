@@ -78,11 +78,11 @@ describe('TodayPanel', () => {
     expect(rows).toHaveLength(2);
     expect(within(rows[0]).getByText('Now')).toBeTruthy();
     expect(within(rows[0]).getByText('12:30')).toBeTruthy();
-    expect(within(rows[0]).getByText('Kompang procession')).toBeTruthy();
+    expect(within(rows[0]).getByText("Couple's march-in with kompang")).toBeTruthy();
     expect(rows[0].classList.contains('is-live')).toBe(true);
     expect(within(rows[1]).getByText('Next')).toBeTruthy();
     expect(within(rows[1]).getByText('14:30')).toBeTruthy();
-    expect(within(rows[1]).getByText('Couple march-in')).toBeTruthy();
+    expect(within(rows[1]).getByText('Second march-in, in formal wear')).toBeTruthy();
     expectDirections(panel);
     if (configuredGallery) {
       expect(within(panel).getByRole('link', { name: /^Share your photos/ }).getAttribute('href')).toBe(gallery);
@@ -121,9 +121,9 @@ describe('TodayPanel', () => {
     const panel = screen.getByRole('region', { name: 'Majlis sedang berlangsung' });
     const rows = within(panel).getAllByRole('listitem');
     expect(within(rows[0]).getByText('Sekarang')).toBeTruthy();
-    expect(within(rows[0]).getByText('Perarakan kompang')).toBeTruthy();
+    expect(within(rows[0]).getByText('Perarakan masuk pasangan pengantin dengan kompang')).toBeTruthy();
     expect(within(rows[1]).getByText('Seterusnya')).toBeTruthy();
-    expect(within(rows[1]).getByText('Perarakan masuk pengantin lelaki')).toBeTruthy();
+    expect(within(rows[1]).getByText('Perarakan masuk kedua, dalam pakaian formal')).toBeTruthy();
     expect(within(panel).getByRole('link', { name: /^Kongsi gambar anda/ }).getAttribute('href')).toBe(gallery);
     expectDirections(panel);
   });
